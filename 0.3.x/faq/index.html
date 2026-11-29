@@ -1,0 +1,1402 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Orion, a cluster manager for PostgreSQL">
+      
+      
+        <meta name="author" content="PgVillage">
+      
+      
+        <link rel="canonical" href="https://pgvillage-tools.github.io/orion/0.3.x/faq/">
+      
+      
+        <link rel="prev" href="../architecture/">
+      
+      
+        <link rel="next" href="../api/certificates/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/logo.png">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>FAQ - Orion</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#faq" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              
+  You're not viewing the latest version.
+  <a href="../.."> 
+    <strong>Click here to go to latest.</strong>
+  </a>
+
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL(".."),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Orion" class="md-header__button md-logo" aria-label="Orion" data-md-component="logo">
+      
+  <img src="../assets/logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Orion
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              FAQ
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/pgvillage-tools/orion" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    orion
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../architecture/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Architecture
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="./" class="md-tabs__link">
+        
+  
+  
+    
+  
+  FAQ
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/certificates/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../deploy/getting-started/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Deploy
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../cluster/spec/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Cluster
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../operations/failover-switchover/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Operations
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reference/commands/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Orion" class="md-nav__button md-logo" aria-label="Orion" data-md-component="logo">
+      
+  <img src="../assets/logo.png" alt="logo">
+
+    </a>
+    Orion
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pgvillage-tools/orion" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    orion
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-should-clients-connect-through-the-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why should clients connect through the proxy?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-not-an-existing-proxy-like-haproxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why not an existing proxy, like HAProxy?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#does-the-proxy-send-read-only-queries-to-the-standbys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Does the proxy send read-only queries to the standbys?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-doesnt-orion-need-shared-storage-or-fencing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why doesn't Orion need shared storage or fencing?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-does-orion-differ-from-kubernetes-alone-or-from-pacemaker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How does Orion differ from Kubernetes alone, or from Pacemaker?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-happens-when-the-store-is-partitioned" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What happens when the store is partitioned?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-are-backups-handled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How are backups handled?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-standby-does-the-sentinel-promote" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which standby does the sentinel promote?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#does-orion-use-the-quorum-methods-of-synchronous-replication-first-or-any" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Does Orion use the quorum methods of synchronous replication (FIRST or ANY)?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#do-several-orion-clusters-need-a-store-each" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Do several Orion clusters need a store each?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-does-orion-have-an-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why does Orion have an api?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#does-the-cluster-need-the-api-to-keep-running" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Does the cluster need the api to keep running?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-happens-when-a-certificate-of-the-api-or-the-cli-expires" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What happens when a certificate of the api or the cli expires?
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../api/certificates/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../deploy/getting-started/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deploy
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../cluster/spec/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cluster
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../operations/failover-switchover/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    
+  
+  
+  
+    <a href="../reference/commands/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-should-clients-connect-through-the-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why should clients connect through the proxy?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-not-an-existing-proxy-like-haproxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why not an existing proxy, like HAProxy?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#does-the-proxy-send-read-only-queries-to-the-standbys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Does the proxy send read-only queries to the standbys?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-doesnt-orion-need-shared-storage-or-fencing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why doesn't Orion need shared storage or fencing?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-does-orion-differ-from-kubernetes-alone-or-from-pacemaker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How does Orion differ from Kubernetes alone, or from Pacemaker?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-happens-when-the-store-is-partitioned" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What happens when the store is partitioned?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-are-backups-handled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How are backups handled?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-standby-does-the-sentinel-promote" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which standby does the sentinel promote?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#does-orion-use-the-quorum-methods-of-synchronous-replication-first-or-any" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Does Orion use the quorum methods of synchronous replication (FIRST or ANY)?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#do-several-orion-clusters-need-a-store-each" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Do several Orion clusters need a store each?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-does-orion-have-an-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why does Orion have an api?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#does-the-cluster-need-the-api-to-keep-running" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Does the cluster need the api to keep running?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-happens-when-a-certificate-of-the-api-or-the-cli-expires" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What happens when a certificate of the api or the cli expires?
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/pgvillage-tools/orion/edit/main/docs/faq.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="faq">FAQ<a class="headerlink" href="#faq" title="Permanent link">&para;</a></h1>
+<h2 id="why-should-clients-connect-through-the-proxy">Why should clients connect through the proxy?<a class="headerlink" href="#why-should-clients-connect-through-the-proxy" title="Permanent link">&para;</a></h2>
+<p>Orion chooses consistency over availability. A client must only write to the current primary: when the sentinel
+elects a new primary (for example during a network partition), a client that still writes to the old one writes data
+that is lost when the old primary comes back as a standby.</p>
+<p>The proxy prevents that. It only forwards connections to the primary the sentinel elected, and closes the connections
+to an old primary. Before the sentinel points the proxies to a new primary, it waits until every proxy has stopped
+forwarding to the old one. See <a href="../operations/sentinel-decisions/#proxies-after-a-new-primary">Proxies after a new primary</a>.</p>
+<p>A proxy that can't reach the store fences itself: after <code>proxyTimeout</code> it closes all client connections, because it
+can no longer know which instance is the primary. See
+<a href="../architecture/#when-a-component-cant-reach-the-store">When a component can't reach the store</a>.</p>
+<h2 id="why-not-an-existing-proxy-like-haproxy">Why not an existing proxy, like HAProxy?<a class="headerlink" href="#why-not-an-existing-proxy-like-haproxy" title="Permanent link">&para;</a></h2>
+<p>The proxy has to close the connections to an old primary right away, follow keepers whose addresses change, and
+report to the sentinel that it stopped forwarding, all through the store. A general purpose proxy doesn't do that by
+itself. You can still put a load balancer (or a virtual IP) in front of the Orion proxies: with <code>--stop-listening</code>
+(the default) a fenced proxy stops listening, so the load balancer sees it as down.</p>
+<h2 id="does-the-proxy-send-read-only-queries-to-the-standbys">Does the proxy send read-only queries to the standbys?<a class="headerlink" href="#does-the-proxy-send-read-only-queries-to-the-standbys" title="Permanent link">&para;</a></h2>
+<p>No. The proxy forwards all connections to the primary. To read from a standby, connect to it directly.</p>
+<h2 id="why-doesnt-orion-need-shared-storage-or-fencing">Why doesn't Orion need shared storage or fencing?<a class="headerlink" href="#why-doesnt-orion-need-shared-storage-or-fencing" title="Permanent link">&para;</a></h2>
+<p>Every keeper has its own data directory, and the standbys replicate with PostgreSQL streaming replication, so there
+is no shared storage to protect. Instead of fencing a node (powering it off, or taking away its storage), Orion
+relies on:</p>
+<ul>
+<li>the store, to decide which components are healthy and which instance is the primary;</li>
+<li>the proxies, which only send clients to the elected primary, and fence themselves when they lose the store;</li>
+<li>the keepers, which step down an old primary when it comes back (see
+  <a href="../operations/failover-switchover/#the-old-primary">The old primary</a>).</li>
+</ul>
+<h2 id="how-does-orion-differ-from-kubernetes-alone-or-from-pacemaker">How does Orion differ from Kubernetes alone, or from Pacemaker?<a class="headerlink" href="#how-does-orion-differ-from-kubernetes-alone-or-from-pacemaker" title="Permanent link">&para;</a></h2>
+<p>Kubernetes alone restarts a PostgreSQL pod with its persistent volume, possibly on another node. That depends on how
+fast Kubernetes detects a failed node and moves the pod and its volume, and a volume is often tied to one
+availability zone. Pacemaker with the PostgreSQL resource agent gives high availability with shared storage or
+streaming replication, but needs node fencing.</p>
+<p>Orion uses streaming replication between keepers that each have their own data, so:</p>
+<ul>
+<li>the sentinel fails over within seconds (<code>failInterval</code>, 20s by default, see
+  <a href="../operations/failover-switchover/#failover">Failover</a>);</li>
+<li>a standby can run in another availability zone, or on local disks;</li>
+<li>no node fencing is needed (see above);</li>
+<li>with <a href="../operations/sync-replication/">synchronous replication</a>, a commit that returned is not lost on a failover.</li>
+</ul>
+<p>On top of that, Orion manages the cluster through the <a href="../cluster/spec/">cluster spec</a>:
+<a href="../operations/postgres-parameters/">PostgreSQL parameters</a>, <a href="../operations/pg-hba/">pg_hba entries</a>,
+<a href="../operations/pitr/">point in time recovery</a> and <a href="../operations/standby-cluster/">standby clusters</a>. It runs on virtual
+machines and on <a href="../deploy/k8s/">Kubernetes</a>.</p>
+<h2 id="what-happens-when-the-store-is-partitioned">What happens when the store is partitioned?<a class="headerlink" href="#what-happens-when-the-store-is-partitioned" title="Permanent link">&para;</a></h2>
+<p>A component that can't read from or write to the store doesn't act on old data. The keeper leaves PostgreSQL as it is,
+the sentinel makes no decisions, the api answers <code>503</code>, and the proxy closes its client connections after
+<code>proxyTimeout</code>. With etcd, the side of a partition without a majority of the etcd members can't write, so its proxies
+fence themselves. See <a href="../architecture/#when-a-component-cant-reach-the-store">When a component can't reach the store</a>.</p>
+<p>Run at least three etcd members, so the store survives the loss of one.</p>
+<h2 id="how-are-backups-handled">How are backups handled?<a class="headerlink" href="#how-are-backups-handled" title="Permanent link">&para;</a></h2>
+<p>Orion doesn't take backups itself. You archive the WAL with PostgreSQL's <code>archive_command</code> and take base backups with
+the tool of your choice, for example wal-g. To restore, you create a new cluster with init mode <code>pitr</code>. See
+<a href="../operations/pitr/">Point in time recovery</a>.</p>
+<h2 id="which-standby-does-the-sentinel-promote">Which standby does the sentinel promote?<a class="headerlink" href="#which-standby-does-the-sentinel-promote" title="Permanent link">&para;</a></h2>
+<p>The sentinel elects a standby that runs on a healthy keeper, has a healthy and converged database, and is on the
+timeline of the primary; not one of a keeper started with <code>--can-be-master=false</code>.</p>
+<ul>
+<li>Without synchronous replication, the standby must be at most <code>maxStandbyLag</code> behind the last position the primary
+  reported. Of those, the sentinel elects the one that is furthest ahead, so the least data is lost. The primary is
+  down, so the sentinel can't know its real last position: a failover can lose the last transactions.</li>
+<li>With synchronous replication, the sentinel only elects a synchronous standby. When there is none, it doesn't fail
+  over.</li>
+</ul>
+<p>See <a href="../operations/failover-switchover/#failover">Failover</a> and <a href="../operations/sentinel-decisions/">Sentinel decisions</a>.</p>
+<p>PostgreSQL commits waiting transactions when a primary restarts, also when no synchronous standby has them. The keeper
+closes that gap: see <a href="../operations/sync-replication/#a-primary-that-restarts">A primary that restarts</a>.</p>
+<h2 id="does-orion-use-the-quorum-methods-of-synchronous-replication-first-or-any">Does Orion use the quorum methods of synchronous replication (FIRST or ANY)?<a class="headerlink" href="#does-orion-use-the-quorum-methods-of-synchronous-replication-first-or-any" title="Permanent link">&para;</a></h2>
+<p>No. The sentinel picks the synchronous standbys itself, between <code>minSynchronousStandbys</code> and <code>maxSynchronousStandbys</code>
+of the cluster spec, and the keeper sets <code>synchronous_standby_names</code> so that <strong>all</strong> of them must confirm a commit
+(<code>2 (a,b)</code> for two standbys). With <code>FIRST 2 (a,b,c)</code> or <code>ANY 2 (a,b,c)</code>, the sentinel couldn't know which standbys
+have a commit when the primary fails, and could elect one that misses it.</p>
+<p>The downside: one failed synchronous standby blocks commits until the sentinel replaces it. See
+<a href="../operations/sentinel-decisions/#synchronous-standbys">Synchronous standbys</a> and
+<a href="../operations/sync-replication/#availability-and-minsynchronousstandbys">Availability and minSynchronousStandbys</a>.</p>
+<h2 id="do-several-orion-clusters-need-a-store-each">Do several Orion clusters need a store each?<a class="headerlink" href="#do-several-orion-clusters-need-a-store-each" title="Permanent link">&para;</a></h2>
+<p>No. With etcd, every cluster lives under <code>&lt;store-prefix&gt;/&lt;cluster-name&gt;</code>, so several clusters can share one etcd
+cluster: give each a unique <code>--cluster-name</code>. Keep the store close to the clusters (the same region or data center).
+On Kubernetes, a cluster name must be unique within its namespace. See <a href="../architecture/#the-store">The store</a>.</p>
+<h2 id="why-does-orion-have-an-api">Why does Orion have an api?<a class="headerlink" href="#why-does-orion-have-an-api" title="Permanent link">&para;</a></h2>
+<p>The api lets you manage clusters with <code>orion-cli</code> (or any HTTP client) without access to the store: the cli talks
+REST to the api, secured with TLS and client certificates, and only the api needs the store options. See
+<a href="../api/certificates/">Certificates</a>.</p>
+<h2 id="does-the-cluster-need-the-api-to-keep-running">Does the cluster need the api to keep running?<a class="headerlink" href="#does-the-cluster-need-the-api-to-keep-running" title="Permanent link">&para;</a></h2>
+<p>No. The api only reads and changes the cluster data in the store. The keepers, sentinels and proxies run the cluster,
+and fail over, without it. Without the api, you can't change the cluster with <code>orion-cli</code>. See
+<a href="../architecture/">Architecture</a>.</p>
+<h2 id="what-happens-when-a-certificate-of-the-api-or-the-cli-expires">What happens when a certificate of the api or the cli expires?<a class="headerlink" href="#what-happens-when-a-certificate-of-the-api-or-the-cli-expires" title="Permanent link">&para;</a></h2>
+<p>The cli can't connect to the api anymore. Renew the certificate with <code>orion-cli pki renew</code>: the CA stays the same, so
+nothing else changes. Don't run <code>pki init --force</code> or a new bootstrap: that creates a new CA. <code>orion-cli pki list</code>
+shows when each certificate expires, and the api exports the expiry of its certificate as a metric. See
+<a href="../api/certificates/#renewing-the-certificates">Renewing the certificates</a>.</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 PgVillage
+
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.action.edit", "content.code.copy", "navigation.expand", "navigation.path", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.indexes", "navigation.top", "navigation.prune", "search.suggest", "search.share", "toc.follow"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

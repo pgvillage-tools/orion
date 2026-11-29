@@ -1,0 +1,1862 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Orion, a cluster manager for PostgreSQL">
+      
+      
+        <meta name="author" content="PgVillage">
+      
+      
+        <link rel="canonical" href="https://pgvillage-tools.github.io/orion/0.3.x/api/endpoints/">
+      
+      
+        <link rel="prev" href="../bootstrap-design/">
+      
+      
+        <link rel="next" href="../../deploy/getting-started/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/logo.png">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>REST api - Orion</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#rest-api" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              
+  You're not viewing the latest version.
+  <a href="../../.."> 
+    <strong>Click here to go to latest.</strong>
+  </a>
+
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL("../.."),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Orion" class="md-header__button md-logo" aria-label="Orion" data-md-component="logo">
+      
+  <img src="../../assets/logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Orion
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              REST api
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/pgvillage-tools/orion" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    orion
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../architecture/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Architecture
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../faq/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  FAQ
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../certificates/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../deploy/getting-started/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Deploy
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../cluster/spec/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Cluster
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../operations/failover-switchover/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Operations
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/commands/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Orion" class="md-nav__button md-logo" aria-label="Orion" data-md-component="logo">
+      
+  <img src="../../assets/logo.png" alt="logo">
+
+    </a>
+    Orion
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pgvillage-tools/orion" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    orion
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../certificates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Certificates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bootstrap-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bootstrap design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    REST api
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    REST api
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#ports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ports
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#calling-the-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calling the api
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Calling the api">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#authentication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Authentication
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Errors
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#etags-and-if-match" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ETags and If-Match
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#asynchronous-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Asynchronous changes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The cluster
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-cluster-spec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The cluster spec
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#keepers-proxies-and-sentinels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keepers, proxies and sentinels
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#identity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Identity
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bootstrap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bootstrap
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probe-port" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Probe port
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../deploy/getting-started/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deploy
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../cluster/spec/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cluster
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../operations/failover-switchover/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    
+  
+  
+  
+    <a href="../../reference/commands/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#ports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ports
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#calling-the-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calling the api
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Calling the api">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#authentication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Authentication
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Errors
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#etags-and-if-match" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ETags and If-Match
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#asynchronous-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Asynchronous changes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The cluster
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-cluster-spec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The cluster spec
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#keepers-proxies-and-sentinels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keepers, proxies and sentinels
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#identity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Identity
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bootstrap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bootstrap
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probe-port" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Probe port
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../certificates/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    API
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/pgvillage-tools/orion/edit/main/docs/api/endpoints.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="rest-api">REST api<a class="headerlink" href="#rest-api" title="Permanent link">&para;</a></h1>
+<p><code>orion-api</code> manages an Orion cluster through a REST api. <code>orion-cli</code> uses it for all its commands, but any HTTP client
+with the client certificate can call it. This page describes every endpoint. For the options of <code>orion-api</code>, see the
+<a href="../../reference/commands/orion-api/">command reference</a>.</p>
+<h2 id="ports">Ports<a class="headerlink" href="#ports" title="Permanent link">&para;</a></h2>
+<p>The api listens on two ports:</p>
+<table>
+<thead>
+<tr>
+<th>Port</th>
+<th>Default</th>
+<th>Protocol</th>
+<th>Endpoints</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>api port (<code>--port</code>)</td>
+<td>8443</td>
+<td>HTTPS (TLS 1.3); in normal mode a client certificate is required</td>
+<td><code>/v1/...</code></td>
+</tr>
+<tr>
+<td>probe port (<code>--probe-port</code>)</td>
+<td>8080</td>
+<td>Plain HTTP, no authentication</td>
+<td><code>/livez</code>, <code>/readyz</code>, <code>/status</code>, <code>/metrics</code></td>
+</tr>
+</tbody>
+</table>
+<p>The api port has two modes (see <a href="../bootstrap-design/#ports-and-modes">Ports and modes</a>):</p>
+<ul>
+<li><strong>Normal mode:</strong> the api serves with its certificate, and only accepts clients with a client certificate signed by
+  the api client intermediate (see <a href="../certificates/">API certificates</a>). All endpoints below, apart from the
+  bootstrap ones, are in normal mode.</li>
+<li><strong>Bootstrap mode:</strong> the api has no certificates yet and waits for <code>orion-cli bootstrap</code>. Only the
+  <a href="#bootstrap">bootstrap endpoints</a> exist then. The probe port tells which mode the api is in (<code>GET /status</code>).</li>
+</ul>
+<h2 id="calling-the-api">Calling the api<a class="headerlink" href="#calling-the-api" title="Permanent link">&para;</a></h2>
+<p>With curl and the files of the cli (see <a href="../certificates/#using-the-cli">Using the cli</a>):</p>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>curl<span class="w"> </span>--cacert<span class="w"> </span>~/.orion/cli/ca.crt<span class="w"> </span>--cert<span class="w"> </span>~/.orion/cli/tls.crt<span class="w"> </span>--key<span class="w"> </span>~/.orion/cli/tls.key<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>https://orion-api.example.com:8443/v1/cluster/status
+</code></pre></div>
+<div class="language-json highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span><span class="nt">"proxies"</span><span class="p">:[{</span><span class="nt">"uid"</span><span class="p">:</span><span class="s2">"a1b2c3d4"</span><span class="p">,</span><span class="nt">"generation"</span><span class="p">:</span><span class="mi">3</span><span class="p">}],</span><span class="nt">"keepers"</span><span class="p">:[{</span><span class="nt">"uid"</span><span class="p">:</span><span class="s2">"keeper0"</span><span class="p">,</span><span class="nt">"listenAddress"</span><span class="p">:</span><span class="s2">"10.0.0.11:5432"</span><span class="p">,</span><span class="nt">"healthy"</span><span class="p">:</span><span class="kc">true</span><span class="p">,</span><span class="nt">"pgHealthy"</span><span class="p">:</span><span class="kc">true</span><span class="p">,</span><span class="nt">"pgWantedGeneration"</span><span class="p">:</span><span class="mi">2</span><span class="p">,</span><span class="nt">"pgCurrentGeneration"</span><span class="p">:</span><span class="mi">2</span><span class="p">}],</span><span class="nt">"sentinels"</span><span class="p">:[{</span><span class="nt">"uid"</span><span class="p">:</span><span class="s2">"e5f6a7b8"</span><span class="p">,</span><span class="nt">"leader"</span><span class="p">:</span><span class="kc">true</span><span class="p">}],</span><span class="nt">"status"</span><span class="p">:{</span><span class="nt">"available"</span><span class="p">:</span><span class="kc">true</span><span class="p">,</span><span class="nt">"primaryDB"</span><span class="p">:</span><span class="s2">"9c8d7e6f"</span><span class="p">,</span><span class="nt">"primaryKeeper"</span><span class="p">:</span><span class="s2">"keeper0"</span><span class="p">,</span><span class="nt">"role"</span><span class="p">:</span><span class="s2">"master"</span><span class="p">}}</span>
+</code></pre></div>
+<p>To change the spec, send JSON, e.g. a JSON merge patch:</p>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>curl<span class="w"> </span>--cacert<span class="w"> </span>~/.orion/cli/ca.crt<span class="w"> </span>--cert<span class="w"> </span>~/.orion/cli/tls.crt<span class="w"> </span>--key<span class="w"> </span>~/.orion/cli/tls.key<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>-X<span class="w"> </span>PATCH<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/merge-patch+json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"maxStandbys": 4}'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>https://orion-api.example.com:8443/v1/cluster/spec
+</code></pre></div>
+<h3 id="authentication">Authentication<a class="headerlink" href="#authentication" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>A client certificate is required.</strong> Without one, or with one of another CA or one that expired, the TLS
+  handshake fails, before any HTTP request.</li>
+<li><strong>The identity</strong> of the client is the common name (CN) of its certificate, and its groups are the organizational
+  units (OU). <code>GET /v1/whoami</code> returns it. See <a href="../bootstrap-design/#authentication">Authentication</a>.</li>
+<li><strong>Every client of the CA can call every endpoint</strong>: there is no authorization by identity yet. The only exception
+  is <code>POST /v1/bootstrap/confirm</code>, which only <code>orion-cli</code> may call (403 otherwise).</li>
+</ul>
+<h3 id="errors">Errors<a class="headerlink" href="#errors" title="Permanent link">&para;</a></h3>
+<p>Every error response is a problem details object (<a href="https://www.rfc-editor.org/rfc/rfc9457">RFC 9457</a>), with
+<code>Content-Type: application/problem+json</code>:</p>
+<div class="language-json highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="s2">"about:blank"</span><span class="p">,</span><span class="nt">"title"</span><span class="p">:</span><span class="s2">"Not Found"</span><span class="p">,</span><span class="nt">"status"</span><span class="p">:</span><span class="mi">404</span><span class="p">,</span><span class="nt">"detail"</span><span class="p">:</span><span class="s2">"keeper keeper3 doesn't exist"</span><span class="p">}</span>
+</code></pre></div>
+<p><code>title</code> is the text of the status code, and <code>detail</code> explains this occurrence. The cli prints the detail.</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400 Bad Request</td>
+<td>The body is not valid JSON, or the spec is invalid.</td>
+</tr>
+<tr>
+<td>401 Unauthorized</td>
+<td>The request has no identity (it can't happen with a TLS connection with a client certificate).</td>
+</tr>
+<tr>
+<td>403 Forbidden</td>
+<td>The identity may not call this endpoint (only <code>POST /v1/bootstrap/confirm</code>).</td>
+</tr>
+<tr>
+<td>404 Not Found</td>
+<td>There is no cluster yet, or the keeper, proxy or sentinel doesn't exist.</td>
+</tr>
+<tr>
+<td>409 Conflict</td>
+<td>The change isn't allowed now, e.g. creating a cluster that exists, or removing the keeper of the primary. Also when the cluster data changed while the api wrote it: try again.</td>
+</tr>
+<tr>
+<td>412 Precondition Failed</td>
+<td>The <code>If-Match</code> header doesn't match the current ETag: read again and redo the change.</td>
+</tr>
+<tr>
+<td>415 Unsupported Media Type</td>
+<td>A <code>PATCH</code> without <code>Content-Type: application/merge-patch+json</code> (the answer has an <code>Accept-Patch</code> header).</td>
+</tr>
+<tr>
+<td>500 Internal Server Error</td>
+<td>Something else failed; the api logs the cause.</td>
+</tr>
+<tr>
+<td>503 Service Unavailable</td>
+<td>The store didn't answer in time (<code>--store-timeout</code>). The answer has <code>Retry-After: 2</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The api logs the cause of a 500 or 503 instead of returning it, because store errors can name store internals.</p>
+<p>A path that doesn't exist gets a plain text 404, and a method that the path doesn't have a plain text 405, with an
+<code>Allow</code> header.</p>
+<h3 id="etags-and-if-match">ETags and If-Match<a class="headerlink" href="#etags-and-if-match" title="Permanent link">&para;</a></h3>
+<p>Some answers have an <code>ETag</code> header, and some changes take an <code>If-Match</code> header, so a change only applies to the
+version you read (optimistic locking):</p>
+<ul>
+<li><strong>The cluster spec</strong> (<code>/v1/cluster/spec</code>) has an ETag that only changes when the spec changes. Use it with <code>PATCH</code>
+  and <code>PUT</code> on the spec. See <a href="../../cluster/spec/#changing-the-spec-safely">Changing the spec safely</a>.</li>
+<li><strong>The cluster data</strong> (<code>/v1/cluster</code>) has an ETag of its revision in the store. The sentinel writes the cluster data
+  all the time, so this ETag changes often.</li>
+<li><code>If-Match</code> is optional: without it, the change applies to whatever is there. <code>If-Match: *</code> matches anything that
+  exists. A weak ETag (<code>W/"..."</code>) is compared like a strong one.</li>
+</ul>
+<h3 id="asynchronous-changes">Asynchronous changes<a class="headerlink" href="#asynchronous-changes" title="Permanent link">&para;</a></h3>
+<p>Some changes are done by the sentinel after the request: the api answers <strong>202 Accepted</strong>, without a body, and with a
+<code>Location</code> header that points to <code>/v1/cluster/status</code>. The status shows when the change is done; <code>orion-cli --wait</code>
+polls it.</p>
+<h2 id="the-cluster">The cluster<a class="headerlink" href="#the-cluster" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>What it does</th>
+<th>Answer</th>
+<th>cli</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/cluster/status</code></td>
+<td>The keepers, proxies and sentinels, and the status of the cluster</td>
+<td>200</td>
+<td><code>status</code>, <code>--wait</code></td>
+</tr>
+<tr>
+<td><code>GET /v1/cluster</code></td>
+<td>All cluster data (the spec, the status, the keepers and their databases, as the sentinel writes them)</td>
+<td>200 with <code>ETag</code>; 404 without a cluster</td>
+<td><code>status</code>, <code>init</code>, <code>clusterdata read</code></td>
+</tr>
+<tr>
+<td><code>PUT /v1/cluster</code></td>
+<td>Replaces all cluster data</td>
+<td>200 (with the new <code>ETag</code> when <code>If-Match</code> was sent); 400, 412</td>
+<td><code>clusterdata write</code></td>
+</tr>
+<tr>
+<td><code>POST /v1/cluster</code></td>
+<td>Creates the cluster with the spec in the body; an empty body creates one with the default spec (init mode <code>new</code>)</td>
+<td>201 with the cluster data and <code>Location: /v1/cluster</code>; 409 when there is a cluster</td>
+<td><code>init</code></td>
+</tr>
+<tr>
+<td><code>POST /v1/cluster/actions/promote</code></td>
+<td>Promotes a standby cluster to a primary cluster</td>
+<td>202; 200 when it is a primary cluster already; 404</td>
+<td><code>promote</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>GET /v1/cluster/status</code> answers 200 also without a cluster: then the lists are empty, and <code>available</code> is false. The
+<code>status</code> object has:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>available</code></td>
+<td>True when the cluster has a primary database whose keeper is in the cluster data. In a <a href="../../operations/standby-cluster/">standby cluster</a>, that is the database that replicates from the external primary.</td>
+</tr>
+<tr>
+<td><code>primaryDB</code>, <code>primaryKeeper</code></td>
+<td>The uid of that database and its keeper (only when available).</td>
+</tr>
+<tr>
+<td><code>role</code></td>
+<td>The role of the cluster: <code>master</code> or <code>standby</code> (only when there is a cluster).</td>
+</tr>
+</tbody>
+</table>
+<p><code>PUT /v1/cluster</code> replaces everything the sentinel and the keepers rely on, like <code>stolonctl clusterdata write</code>. It is
+meant for repairs: use the spec endpoints for normal changes. The cluster data in the body needs a cluster with a
+valid spec.</p>
+<p>See <a href="../../cluster/initialization/">Initialization</a> for creating a cluster, and
+<a href="../../operations/standby-cluster/">Standby cluster</a> for promoting one.</p>
+<h2 id="the-cluster-spec">The cluster spec<a class="headerlink" href="#the-cluster-spec" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>What it does</th>
+<th>Answer</th>
+<th>cli</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/cluster/spec</code></td>
+<td>The spec</td>
+<td>200 with <code>ETag</code>; 404 without a cluster</td>
+<td><code>spec</code></td>
+</tr>
+<tr>
+<td><code>PATCH /v1/cluster/spec</code></td>
+<td>Applies a JSON merge patch (<a href="https://www.rfc-editor.org/rfc/rfc7386">RFC 7386</a>) with <code>Content-Type: application/merge-patch+json</code></td>
+<td>200 with the new <code>ETag</code>; 400, 404, 409, 412, 415</td>
+<td><code>update --patch</code></td>
+</tr>
+<tr>
+<td><code>PUT /v1/cluster/spec</code></td>
+<td>Replaces the spec</td>
+<td>200 with the new <code>ETag</code>; 400, 404, 409, 412</td>
+<td><code>update</code></td>
+</tr>
+</tbody>
+</table>
+<p>The api checks the new spec before it stores it: an invalid spec gets 400, and a change that isn't allowed (e.g.
+another init mode) gets 409. See <a href="../../cluster/spec/">Cluster spec</a> for the fields, what the api checks, and what a
+change does.</p>
+<h2 id="keepers-proxies-and-sentinels">Keepers, proxies and sentinels<a class="headerlink" href="#keepers-proxies-and-sentinels" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>What it does</th>
+<th>Answer</th>
+<th>cli</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/cluster/keepers</code></td>
+<td>The keepers, sorted on uid</td>
+<td>200 (an empty list without a cluster)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET /v1/cluster/keepers/{uid}</code></td>
+<td>One keeper</td>
+<td>200; 404</td>
+<td></td>
+</tr>
+<tr>
+<td><code>DELETE /v1/cluster/keepers/{uid}</code></td>
+<td>Removes a keeper, and its database, from the cluster data</td>
+<td>202; 404; 409 for the keeper of the primary</td>
+<td><code>removekeeper</code></td>
+</tr>
+<tr>
+<td><code>POST /v1/cluster/keepers/{uid}/actions/fail</code></td>
+<td>Marks the keeper as failed, so the sentinel fails over when it runs the primary</td>
+<td>202; 404; 409 when no other keeper can take over</td>
+<td><code>failkeeper</code></td>
+</tr>
+<tr>
+<td><code>GET /v1/cluster/proxies</code></td>
+<td>The proxies, sorted on uid</td>
+<td>200</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET /v1/cluster/proxies/{uid}</code></td>
+<td>One proxy</td>
+<td>200; 404</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET /v1/cluster/sentinels</code></td>
+<td>The sentinels, sorted on uid, with the leader</td>
+<td>200</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET /v1/cluster/sentinels/{uid}</code></td>
+<td>One sentinel</td>
+<td>200; 404</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>The same lists are in <code>GET /v1/cluster/status</code>. Their fields:</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Fields</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>keeper</td>
+<td><code>uid</code>, <code>listenAddress</code> (host:port of its PostgreSQL; <code>(no db assigned)</code> or <code>(unknown)</code> otherwise), <code>healthy</code> (the keeper), <code>pgHealthy</code> (its PostgreSQL), <code>pgWantedGeneration</code> and <code>pgCurrentGeneration</code> (equal when the keeper converged to what the sentinel wants)</td>
+</tr>
+<tr>
+<td>proxy</td>
+<td><code>uid</code>, <code>generation</code> (the generation of the proxy configuration it runs)</td>
+</tr>
+<tr>
+<td>sentinel</td>
+<td><code>uid</code>, <code>leader</code> (true for the sentinel that makes the decisions)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Removing a keeper</strong> is for a keeper that is gone for good: a keeper that still runs registers itself again, and
+  the sentinel adds it back. The keeper of the primary can't be removed: fail it first, and remove it once another
+  keeper runs the primary.</li>
+<li><strong>Failing a keeper</strong> that runs the primary needs another keeper that can take over: healthy, with a healthy
+  database that converged and is on the timeline of the primary. Otherwise the api answers 409, because the sentinel
+  would keep the primary. See <a href="../../operations/failover-switchover/">Failover and switchover</a>.</li>
+</ul>
+<h2 id="identity">Identity<a class="headerlink" href="#identity" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>What it does</th>
+<th>Answer</th>
+<th>cli</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/whoami</code></td>
+<td>The identity the api sees: <code>name</code> (the CN of the client certificate), <code>groups</code> (its OUs) and <code>method</code> (<code>client-certificate</code>)</td>
+<td>200</td>
+<td><code>connect</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>whoami</code> doesn't use the store, so it also answers while the store is down. <code>orion-cli connect</code> uses it to check the
+connection.</p>
+<h2 id="bootstrap">Bootstrap<a class="headerlink" href="#bootstrap" title="Permanent link">&para;</a></h2>
+<p>In bootstrap mode, the api port has a self-signed certificate, doesn't ask for a client certificate, and only has
+these endpoints. They must be called in this order, on one TLS connection: <code>orion-cli bootstrap</code> does that. See
+<a href="../bootstrap-design/#the-bootstrap-protocol">The bootstrap protocol</a> for the bodies and the checks.</p>
+<table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /v1/bootstrap/challenge</code></td>
+<td>Starts the bootstrap: returns the nonce of the api.</td>
+</tr>
+<tr>
+<td><code>POST /v1/bootstrap/proof</code></td>
+<td>Takes the nonce and the proof of the cli, and returns the proof of the api.</td>
+</tr>
+<tr>
+<td><code>POST /v1/bootstrap/archive</code></td>
+<td>Takes the public key of the cli, extra names for the api certificate and the subject, and returns the certificates with the private keys encrypted to the cli.</td>
+</tr>
+<tr>
+<td><code>POST /v1/bootstrap/stored</code></td>
+<td>The cli stored the archive: the api stores its certificate and switches to normal mode.</td>
+</tr>
+</tbody>
+</table>
+<p>In normal mode:</p>
+<table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>What it does</th>
+<th>Answer</th>
+<th>cli</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /v1/bootstrap/confirm</code></td>
+<td>The cli confirms that its new client certificate works: the api deletes the archive. It can be repeated.</td>
+<td>200 with <code>{"status":"confirmed"}</code>; 403 for another client than <code>orion-cli</code></td>
+<td><code>bootstrap</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="probe-port">Probe port<a class="headerlink" href="#probe-port" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /livez</code></td>
+<td>200 as long as the process serves requests. It doesn't check the store.</td>
+</tr>
+<tr>
+<td><code>GET /readyz</code></td>
+<td>200 when the api serves, isn't shutting down and its store answers within a second; 503 otherwise.</td>
+</tr>
+<tr>
+<td><code>GET /status</code></td>
+<td>The mode of the api port: <code>{"mode":"normal"}</code> or <code>{"mode":"bootstrap"}</code>.</td>
+</tr>
+<tr>
+<td><code>GET /metrics</code></td>
+<td>The Prometheus metrics of the api.</td>
+</tr>
+</tbody>
+</table>
+<p>See <a href="../certificates/#probe-port">Probe port</a> and <a href="../certificates/#metrics">Metrics</a> for the probes in Kubernetes and the
+metrics.</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 PgVillage
+
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.action.edit", "content.code.copy", "navigation.expand", "navigation.path", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.indexes", "navigation.top", "navigation.prune", "search.suggest", "search.share", "toc.follow"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

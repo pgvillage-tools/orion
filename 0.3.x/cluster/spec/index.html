@@ -1,0 +1,1695 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Orion, a cluster manager for PostgreSQL">
+      
+      
+        <meta name="author" content="PgVillage">
+      
+      
+        <link rel="canonical" href="https://pgvillage-tools.github.io/orion/0.3.x/cluster/spec/">
+      
+      
+        <link rel="prev" href="../../deploy/store/">
+      
+      
+        <link rel="next" href="../initialization/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/logo.png">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Cluster spec - Orion</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#cluster-spec" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              
+  You're not viewing the latest version.
+  <a href="../../.."> 
+    <strong>Click here to go to latest.</strong>
+  </a>
+
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL("../.."),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Orion" class="md-header__button md-logo" aria-label="Orion" data-md-component="logo">
+      
+  <img src="../../assets/logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Orion
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Cluster spec
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/pgvillage-tools/orion" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    orion
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../architecture/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Architecture
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../faq/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  FAQ
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../api/certificates/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../deploy/getting-started/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Deploy
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Cluster
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../operations/failover-switchover/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Operations
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/commands/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Orion" class="md-nav__button md-logo" aria-label="Orion" data-md-component="logo">
+      
+  <img src="../../assets/logo.png" alt="logo">
+
+    </a>
+    Orion
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pgvillage-tools/orion" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    orion
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../api/certificates/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../deploy/getting-started/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deploy
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cluster
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Cluster
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cluster spec
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cluster spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#viewing-the-spec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Viewing the spec
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#changing-the-spec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changing the spec
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Changing the spec">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-the-api-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the api checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changing-the-spec-safely" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changing the spec safely
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The api
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fields
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Fields">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#notes-on-some-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Notes on some fields
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#nested-options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nested options
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-a-change-does" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a change does
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../initialization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Initialization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../operations/failover-switchover/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    
+  
+  
+  
+    <a href="../../reference/commands/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#viewing-the-spec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Viewing the spec
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#changing-the-spec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changing the spec
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Changing the spec">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-the-api-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the api checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changing-the-spec-safely" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changing the spec safely
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The api
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fields
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Fields">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#notes-on-some-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Notes on some fields
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#nested-options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nested options
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-a-change-does" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a change does
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="./" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Cluster
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/pgvillage-tools/orion/edit/main/docs/cluster/spec.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="cluster-spec">Cluster spec<a class="headerlink" href="#cluster-spec" title="Permanent link">&para;</a></h1>
+<p>Orion is declarative: the cluster spec is the desired state of the cluster. It lives in the cluster data in the store.
+The sentinel reads it and works out what each keeper should do. The keepers then converge their PostgreSQL instances
+to it: the parameters, the replication, the pg_hba.conf entries.</p>
+<p>You create the spec with the cluster (see <a href="../initialization/">Initialization</a>). After that you change it with
+<code>orion-cli update</code> or the api, and the cluster follows it.</p>
+<h2 id="viewing-the-spec">Viewing the spec<a class="headerlink" href="#viewing-the-spec" title="Permanent link">&para;</a></h2>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>orion-cli<span class="w"> </span>spec<span class="w">              </span><span class="c1"># the fields that are set</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>orion-cli<span class="w"> </span>spec<span class="w"> </span>--defaults<span class="w">   </span><span class="c1"># every field, with the defaults filled in</span>
+</code></pre></div>
+<p><code>orion-cli spec</code> prints the spec as JSON on stdout. It also prints the ETag of the spec on stderr; see
+<a href="#changing-the-spec-safely">Changing the spec safely</a>.</p>
+<h2 id="changing-the-spec">Changing the spec<a class="headerlink" href="#changing-the-spec" title="Permanent link">&para;</a></h2>
+<p>There are two ways to change the spec.</p>
+<p><strong>Patch</strong> the spec with a JSON merge patch (<a href="https://tools.ietf.org/html/rfc7386">RFC 7386</a>), which changes only what
+the patch names:</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>orion-cli<span class="w"> </span>update<span class="w"> </span>--patch<span class="w"> </span><span class="s1">'{"pgParameters": {"log_min_duration_statement": "1500"}}'</span>
+</code></pre></div>
+<p>In a merge patch, objects are merged, <code>null</code> removes a field, and anything else replaces the field. So this removes
+the parameter again, and leaves the rest of the spec as it is:</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>orion-cli<span class="w"> </span>update<span class="w"> </span>--patch<span class="w"> </span><span class="s1">'{"pgParameters": {"log_min_duration_statement": null}}'</span>
+</code></pre></div>
+<p>To remove all parameters, set <code>pgParameters</code> itself to <code>null</code>:</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>orion-cli<span class="w"> </span>update<span class="w"> </span>--patch<span class="w"> </span><span class="s1">'{"pgParameters": null}'</span>
+</code></pre></div>
+<p><strong>Replace</strong> the whole spec, which is <code>orion-cli update</code> without <code>--patch</code>. Every field you leave out falls back to its
+default. The replacement must still have the same <code>initMode</code>: get the current spec with <code>orion-cli spec</code>, change it,
+and send all of it back.</p>
+<p>Both forms take the spec or the patch as an argument, or from a file with <code>--file</code> (<code>-f</code>). Use <code>-f -</code> to read it from
+stdin.</p>
+<p>With <code>--wait</code>, <code>orion-cli update</code> waits until the cluster has applied the change: the cluster is available, and every
+healthy keeper has converged to the new spec. <code>--wait-timeout</code> sets how long it waits at most (default <code>5m</code>).</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>orion-cli<span class="w"> </span>update<span class="w"> </span>--patch<span class="w"> </span>--wait<span class="w"> </span><span class="s1">'{"sleepInterval": "6s"}'</span>
+</code></pre></div>
+<h3 id="what-the-api-checks">What the api checks<a class="headerlink" href="#what-the-api-checks" title="Permanent link">&para;</a></h3>
+<p>The api validates every new spec before it stores it:</p>
+<ul>
+<li><strong>An invalid spec is refused (400).</strong> Examples: a negative duration, <code>proxyCheckInterval</code> not less than
+  <code>proxyTimeout</code>, <code>maxSynchronousStandbys</code> lower than <code>minSynchronousStandbys</code>, a pg_hba.conf entry with a newline,
+  invalid JSON, or <code>null</code> as the whole spec.</li>
+<li><strong>Some changes aren't allowed on a running cluster (409):</strong></li>
+<li>changing the <code>initMode</code>;</li>
+<li>changing the <code>role</code> from <code>master</code> to <code>standby</code>. The other direction promotes a standby cluster; see
+    <a href="../../operations/standby-cluster/">Standby cluster</a>.</li>
+<li><strong>A refused change changes nothing.</strong> The spec stays as it was.</li>
+</ul>
+<h3 id="changing-the-spec-safely">Changing the spec safely<a class="headerlink" href="#changing-the-spec-safely" title="Permanent link">&para;</a></h3>
+<p>Two clients that read and then update the spec at the same time could overwrite each other's change. To prevent that,
+pass the ETag that <code>orion-cli spec</code> printed:</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>orion-cli<span class="w"> </span>spec<span class="w"> </span>&gt;<span class="w"> </span>spec.json<span class="w">          </span><span class="c1"># prints "ETag: ..." on stderr</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>orion-cli<span class="w"> </span>update<span class="w"> </span>--if-match<span class="w"> </span><span class="s1">'"&lt;etag&gt;"'</span><span class="w"> </span>-f<span class="w"> </span>spec.json
+</code></pre></div>
+<p>The api then only applies the update while the spec still has that ETag. If someone changed it in between, the api
+answers 412 (Precondition Failed) and your update changes nothing: read the spec again and redo your change.</p>
+<h2 id="the-api">The api<a class="headerlink" href="#the-api" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/cluster/spec</code></td>
+<td>Returns the spec, with its <code>ETag</code>. 404 when there is no cluster yet.</td>
+</tr>
+<tr>
+<td><code>PATCH /v1/cluster/spec</code></td>
+<td>Applies a JSON merge patch (<code>Content-Type: application/merge-patch+json</code>).</td>
+</tr>
+<tr>
+<td><code>PUT /v1/cluster/spec</code></td>
+<td>Replaces the spec.</td>
+</tr>
+<tr>
+<td><code>POST /v1/cluster</code></td>
+<td>Creates the cluster with a spec; see <a href="../initialization/">Initialization</a>.</td>
+</tr>
+<tr>
+<td><code>GET /v1/cluster</code> / <code>PUT /v1/cluster</code></td>
+<td>Reads or replaces all the cluster data, the spec included.</td>
+</tr>
+</tbody>
+</table>
+<p><code>PATCH</code> and <code>PUT</code> on the spec take an optional <code>If-Match</code> header with the ETag of the spec. The ETag of the spec only
+changes when the spec changes. The cluster data as a whole has its own ETag, which changes with every write to it,
+also the ones the sentinel does all the time.</p>
+<h2 id="fields">Fields<a class="headerlink" href="#fields" title="Permanent link">&para;</a></h2>
+<p>All fields are optional, except <code>initMode</code>. Durations are strings like <code>"5s"</code>, <code>"1m30s"</code> or <code>"48h"</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sleepInterval</code></td>
+<td><code>5s</code></td>
+<td>How long the keepers and the sentinels wait between two checks.</td>
+</tr>
+<tr>
+<td><code>requestTimeout</code></td>
+<td><code>10s</code></td>
+<td>Timeout of a request to the store or to PostgreSQL.</td>
+</tr>
+<tr>
+<td><code>convergenceTimeout</code></td>
+<td><code>30s</code></td>
+<td>How long a db may take to converge to its spec when no long operation is expected (e.g. a promotion).</td>
+</tr>
+<tr>
+<td><code>initTimeout</code></td>
+<td><code>5m</code></td>
+<td>How long the initdb of a new cluster may take.</td>
+</tr>
+<tr>
+<td><code>syncTimeout</code></td>
+<td><code>0</code> (no limit)</td>
+<td>How long a db may take to sync with its primary, including the WAL replay of a point in time recovery.</td>
+</tr>
+<tr>
+<td><code>dbWaitReadyTimeout</code></td>
+<td><code>60s</code></td>
+<td>How long PostgreSQL may take to become ready after a start.</td>
+</tr>
+<tr>
+<td><code>failInterval</code></td>
+<td><code>20s</code></td>
+<td>How long after the first failure a keeper or db counts as unhealthy.</td>
+</tr>
+<tr>
+<td><code>deadKeeperRemovalInterval</code></td>
+<td><code>48h</code></td>
+<td>After how long a dead keeper without a db is removed from the cluster data.</td>
+</tr>
+<tr>
+<td><code>proxyCheckInterval</code></td>
+<td><code>5s</code></td>
+<td>How long the proxies wait between two checks.</td>
+</tr>
+<tr>
+<td><code>proxyTimeout</code></td>
+<td><code>15s</code></td>
+<td>Within this time a proxy must complete a check, or it closes its connections to the primary.</td>
+</tr>
+<tr>
+<td><code>maxStandbys</code></td>
+<td><code>20</code></td>
+<td>Maximum number of standbys.</td>
+</tr>
+<tr>
+<td><code>maxStandbysPerSender</code></td>
+<td><code>3</code></td>
+<td>Maximum number of standbys of one sender (the primary).</td>
+</tr>
+<tr>
+<td><code>maxStandbyLag</code></td>
+<td><code>1048576</code> (1 MiB)</td>
+<td>Maximum lag in bytes of an asynchronous standby that can still replace a failed primary.</td>
+</tr>
+<tr>
+<td><code>synchronousReplication</code></td>
+<td><code>false</code></td>
+<td>Use synchronous replication between the primary and its standbys.</td>
+</tr>
+<tr>
+<td><code>minSynchronousStandbys</code></td>
+<td><code>1</code></td>
+<td>Minimum number of synchronous standbys.</td>
+</tr>
+<tr>
+<td><code>maxSynchronousStandbys</code></td>
+<td><code>1</code></td>
+<td>Maximum number of synchronous standbys.</td>
+</tr>
+<tr>
+<td><code>additionalWalSenders</code></td>
+<td><code>5</code></td>
+<td>WAL senders on top of the ones Orion needs itself.</td>
+</tr>
+<tr>
+<td><code>additionalMasterReplicationSlots</code></td>
+<td>none</td>
+<td>Extra physical replication slots on the primary.</td>
+</tr>
+<tr>
+<td><code>usePgrewind</code></td>
+<td><code>false</code></td>
+<td>Try pg_rewind before pg_basebackup when a standby resyncs; see <a href="../../operations/resync/">Standby resync</a>.</td>
+</tr>
+<tr>
+<td><code>resyncFastCheckpoint</code></td>
+<td><code>false</code></td>
+<td>Ask for an immediate checkpoint when a standby resyncs with pg_basebackup; see <a href="../../operations/resync/">Standby resync</a>.</td>
+</tr>
+<tr>
+<td><code>initMode</code></td>
+<td>(required)</td>
+<td>How the cluster is initialized: <code>new</code>, <code>existing</code> or <code>pitr</code>; see <a href="../initialization/">Initialization</a>.</td>
+</tr>
+<tr>
+<td><code>mergePgParameters</code></td>
+<td><code>true</code></td>
+<td>After the initialization, merge the parameters of the new instance into <code>pgParameters</code>.</td>
+</tr>
+<tr>
+<td><code>role</code></td>
+<td><code>master</code></td>
+<td><code>master</code> for a primary cluster, <code>standby</code> for a <a href="../../operations/standby-cluster/">standby cluster</a>.</td>
+</tr>
+<tr>
+<td><code>newConfig</code></td>
+<td>none</td>
+<td>Options for <code>initMode: new</code>.</td>
+</tr>
+<tr>
+<td><code>existingConfig</code></td>
+<td>none</td>
+<td>Options for <code>initMode: existing</code>.</td>
+</tr>
+<tr>
+<td><code>pitrConfig</code></td>
+<td>none</td>
+<td>Options for <code>initMode: pitr</code>; see <a href="../../operations/pitr/">Point in time recovery</a>.</td>
+</tr>
+<tr>
+<td><code>standbyConfig</code></td>
+<td>none</td>
+<td>Required for <code>role: standby</code>; see <a href="../../operations/standby-cluster/">Standby cluster</a>.</td>
+</tr>
+<tr>
+<td><code>defaultSUReplAccessMode</code></td>
+<td><code>all</code></td>
+<td>Where the superuser and replication users may connect from: <code>all</code> hosts, or <code>strict</code> (only the other keepers, to the primary).</td>
+</tr>
+<tr>
+<td><code>pgParameters</code></td>
+<td>none</td>
+<td>PostgreSQL parameters for all instances.</td>
+</tr>
+<tr>
+<td><code>pgHBA</code></td>
+<td>none</td>
+<td>Extra pg_hba.conf entries.</td>
+</tr>
+<tr>
+<td><code>automaticPgRestart</code></td>
+<td><code>false</code></td>
+<td>Restart PostgreSQL by itself when a changed parameter needs a restart.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="notes-on-some-fields">Notes on some fields<a class="headerlink" href="#notes-on-some-fields" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>maxStandbys</code></strong> sets <code>max_replication_slots</code> on every instance, and with <code>additionalWalSenders</code> it sets
+  <code>max_wal_senders</code> (2 × <code>maxStandbys</code> + 2 + <code>additionalWalSenders</code>). Keep it high enough for the standbys Orion manages
+  and the ones you add yourself (e.g. a <a href="../../operations/standby-cluster/">standby cluster</a> that streams from this
+  one): with too few slots or WAL senders, replication fails. Both PostgreSQL parameters only change with a restart of
+  PostgreSQL.</li>
+<li><strong><code>additionalMasterReplicationSlots</code></strong>: Orion creates these slots on the primary with the prefix <code>orion_</code> (give the
+  names without it), like the slots of its own standbys. Orion drops the other slots on the primary whose name starts
+  with <code>orion_</code>; it leaves slots with other names alone. A name that starts with <code>orion_</code> is refused.</li>
+<li><strong><code>minSynchronousStandbys: 0</code></strong> lets the primary accept commits while there is no healthy synchronous standby. That
+  gives up the guarantee of synchronous replication, so it isn't advised.</li>
+<li><strong><code>pgParameters</code></strong>: write the values without quotes, and don't double single quotes. The keeper quotes them when it
+  writes <code>postgresql.conf</code>.</li>
+<li><strong><code>pgHBA</code></strong>: Orion adds these entries after the ones it needs itself (for the keepers and replication). Without
+  <code>pgHBA</code>, it accepts connections for all databases and users from all hosts, with the authentication method of the
+  superuser. The entries aren't validated, except that they can't contain a newline. With a wrong entry, PostgreSQL
+  doesn't start, or ignores the new pg_hba.conf on a reload and logs a warning.</li>
+</ul>
+<h3 id="nested-options">Nested options<a class="headerlink" href="#nested-options" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Object</th>
+<th>Field</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>newConfig</code></td>
+<td><code>locale</code>, <code>encoding</code>, <code>dataChecksums</code></td>
+<td>Options for initdb; see <a href="../initialization/#new">Initialization</a>.</td>
+</tr>
+<tr>
+<td><code>existingConfig</code></td>
+<td><code>keeperUID</code></td>
+<td>The keeper whose database becomes the primary; see <a href="../initialization/#existing">Initialization</a>.</td>
+</tr>
+<tr>
+<td><code>pitrConfig</code></td>
+<td><code>dataRestoreCommand</code></td>
+<td>Restores the base backup; <code>%d</code> is replaced with the data directory, <code>%%</code> is a <code>%</code>. It must exit 0 only on success.</td>
+</tr>
+<tr>
+<td></td>
+<td><code>archiveRecoverySettings</code></td>
+<td><code>restoreCommand</code>: PostgreSQL's <a href="https://www.postgresql.org/docs/current/runtime-config-wal.html#RUNTIME-CONFIG-WAL-ARCHIVE-RECOVERY"><code>restore_command</code></a>.</td>
+</tr>
+<tr>
+<td></td>
+<td><code>recoveryTargetSettings</code></td>
+<td><code>recoveryTarget</code>, <code>recoveryTargetLsn</code>, <code>recoveryTargetName</code>, <code>recoveryTargetTime</code>, <code>recoveryTargetXid</code>, <code>recoveryTargetTimeline</code>: PostgreSQL's <a href="https://www.postgresql.org/docs/current/runtime-config-wal.html#RUNTIME-CONFIG-WAL-RECOVERY-TARGET">recovery target settings</a>.</td>
+</tr>
+<tr>
+<td><code>standbyConfig</code></td>
+<td><code>standbySettings</code></td>
+<td><code>primaryConninfo</code>, <code>primarySlotName</code>, <code>recoveryMinApplyDelay</code>: PostgreSQL's <code>primary_conninfo</code>, <code>primary_slot_name</code> and <code>recovery_min_apply_delay</code>.</td>
+</tr>
+<tr>
+<td></td>
+<td><code>archiveRecoverySettings</code></td>
+<td><code>restoreCommand</code>, as for <code>pitrConfig</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>See <a href="../../operations/pitr/">Point in time recovery</a> and <a href="../../operations/standby-cluster/">Standby cluster</a> for how to
+use <code>pitrConfig</code> and <code>standbyConfig</code>.</p>
+<h2 id="what-a-change-does">What a change does<a class="headerlink" href="#what-a-change-does" title="Permanent link">&para;</a></h2>
+<p>The sentinel and the keepers read the spec on each check (<code>sleepInterval</code>), so a change takes effect within a few
+seconds, without a restart of the Orion components:</p>
+<ul>
+<li><strong>Timing fields</strong> (<code>sleepInterval</code>, <code>requestTimeout</code>, the timeouts and intervals): from the next check on.</li>
+<li><strong><code>pgParameters</code></strong>: the keepers write them to the <code>postgresql.conf</code> of each instance and reload PostgreSQL. The e2e
+  tests check this: <code>work_mem</code> and <code>log_min_duration_statement</code> change on the running instance. A parameter that only
+  takes effect after a restart waits for a restart of PostgreSQL, or is applied with one when <code>automaticPgRestart</code> is
+  true.</li>
+<li><strong><code>pgHBA</code></strong> and <code>defaultSUReplAccessMode</code>: the keepers write a new pg_hba.conf and reload PostgreSQL.</li>
+<li><strong>Replication fields</strong> (<code>synchronousReplication</code>, the number of standbys): the sentinel changes the cluster view,
+  and the keepers follow it. You can turn synchronous replication on and off on a running cluster.</li>
+<li><strong><code>maxStandbys</code> and <code>additionalWalSenders</code></strong> change PostgreSQL parameters that need a restart (see
+  <a href="#notes-on-some-fields">Notes on some fields</a>).</li>
+<li><strong><code>initMode</code></strong> can't change, and <code>role</code> can only go from <code>standby</code> to <code>master</code> (see
+  <a href="#what-the-api-checks">What the api checks</a>).</li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 PgVillage
+
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.action.edit", "content.code.copy", "navigation.expand", "navigation.path", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.indexes", "navigation.top", "navigation.prune", "search.suggest", "search.share", "toc.follow"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
