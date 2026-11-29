@@ -28,7 +28,8 @@ your own StorageClass.
     | keeper | `ghcr.io/pgvillage-tools/orion/keeper:<pg version>` (e.g. `18`), or `<pg version>-<release>` |
     | sentinel, proxy, api, cli | `ghcr.io/pgvillage-tools/orion/<component>:<release>`, or `:latest` |
 
-    The manifests use `:latest` and `:18`: pin them to a release. To build your own images from the repository:
+    `:latest` and `:<pg version>` follow the last release; a pre-release only gets its own tags (`:<release>` and
+    `:<pg version>-<release>`). The manifests use `:latest` and `:18`: pin them to a release. To build your own images from the repository:
 
     ```bash
     make build-images CONTAINER_TOOL=docker   # keeper-18, sentinel, proxy, api and cli

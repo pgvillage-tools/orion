@@ -42,7 +42,8 @@ jobs:
             name=ghcr.io/${{ github.repository }}/${{ matrix.image }},enable=true
           tags: |
             type=semver,pattern={{raw}}
-            type=raw,value=latest
+            # a pre-release gets its own tag only; latest stays on the last release
+            type=raw,value=latest,enable=${{ !github.event.release.prerelease }}
             type=sha
 
       - name: Build and push images
@@ -92,7 +93,8 @@ jobs:
           images: |
             name=ghcr.io/${{ github.repository }}/keeper,enable=true
           tags: |
-            type=raw,value=${{ matrix.pgversion }}
+            # a pre-release gets 18-<tag> only; 18 stays on the last release
+            type=raw,value=${{ matrix.pgversion }},enable=${{ !github.event.release.prerelease }}
             type=raw,value=${{ matrix.pgversion }}-${{ github.ref_name }}
             type=sha
 
