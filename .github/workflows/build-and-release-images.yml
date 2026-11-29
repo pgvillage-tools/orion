@@ -115,6 +115,10 @@ jobs:
         with:
           images: |
             name=ghcr.io/${{ github.repository }}/${{ matrix.image }},enable=true
+          # without this, type=semver adds latest by itself for a tag without a pre-release suffix (e.g. v0.3.0), also
+          # on a pre-release; latest is only the raw tag below
+          flavor: |
+            latest=false
           tags: |
             type=semver,pattern={{raw}}
             # a pre-release gets its own tag only; latest stays on the last release
