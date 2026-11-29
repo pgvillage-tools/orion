@@ -16,6 +16,11 @@ to PostgreSQL through the proxy, and fail over. It takes the same steps as the e
 It is a test setup: the data lives in the containers, and the passwords are on the command line. For a real
 deployment, see [Installation](install.md) and [Orion on Kubernetes](k8s.md).
 
+!!! tip "All of this in one compose file"
+    [Orion with docker compose](compose.md) runs the same, with three keepers and two sentinels, from
+    `examples/compose`: `docker compose up -d`, and `orion-cli` as a compose service. This page takes the steps one by
+    one, so you see what each component needs.
+
 ## What you need
 
 - **docker** (or podman: replace `docker` with `podman` in the commands).
