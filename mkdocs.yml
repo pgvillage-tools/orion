@@ -88,6 +88,7 @@ exclude_docs: |
 nav:
   - Home: index.md
   - Architecture: architecture.md
+  - FAQ: faq.md
   - API:
       - Certificates: api/certificates.md
       - Bootstrap design: api/bootstrap-design.md
@@ -108,6 +109,7 @@ nav:
       - Synchronous replication: operations/sync-replication.md
       - Unresponsive standbys: operations/unresponsive-standbys.md
       - Custom pg_hba entries: operations/pg-hba.md
+      - Managing keepers: operations/keepers.md
       - Monitoring: operations/monitoring.md
   - Reference:
       - Commands:
