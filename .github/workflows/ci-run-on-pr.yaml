@@ -2,8 +2,8 @@ name: CI run on PR
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  # In the merge queue, on main (and when started by hand) everything runs, with e2e tests on all
-  # PostgreSQL versions
+  # The merge queue filters like a PR (a PR that only changes docs skips the e2e tests). On main (and when started by
+  # hand) everything runs, with e2e tests on all PostgreSQL versions.
   merge_group:
   push:
     branches:
@@ -30,11 +30,17 @@ jobs:
       pgversions: ${{ steps.decide.outputs.pgversions }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        with:
+          # the merge queue compares its commit with the base of the group, which needs the history
+          fetch-depth: ${{ github.event_name == 'merge_group' && '0' || '1' }}
       - uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
         id: filter
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         with:
+          # in the merge queue: the changes of the PR, on top of main and the PRs ahead of it in the queue
+          base_sha: ${{ github.event.merge_group.base_sha }}
+          sha: ${{ github.event.merge_group.head_sha }}
           files_yaml: |
             ci:
               - '.github/workflows/ci-run-on-pr.yaml'
@@ -85,14 +91,14 @@ jobs:
           WORKFLOWS_CHANGED: ${{ steps.filter.outputs.workflows_any_changed }}
           ALL_PG_CHANGED: ${{ steps.filter.outputs.all_pg_any_changed }}
         run: |
-          if [ "${EVENT}" != pull_request ] || [ "${CI_CHANGED}" = true ]; then
-            # Run everything in the merge queue, on main, when started by hand, and when this workflow changes
+          # PRs and the merge queue run the jobs for what changed; on main, when started by hand, and when this
+          # workflow changes, everything runs
+          filtered=false
+          if [ "${EVENT}" = pull_request ] || [ "${EVENT}" = merge_group ]; then
+            filtered=true
+          fi
+          if [ "${filtered}" = false ] || [ "${CI_CHANGED}" = true ]; then
             go=true e2e=true shell=true all_pg=true
-            # The merge queue tests the oldest and the newest PostgreSQL version, like PRs: a PR that changes keeper
-            # or PostgreSQL code already tested all versions, and main tests all versions after the merge
-            if [ "${EVENT}" = merge_group ]; then
-              all_pg=false
-            fi
           else
             go=${GO_CHANGED:-false}
             shell=${SHELL_CHANGED:-false}
@@ -101,6 +107,11 @@ jobs:
             if [ "${E2E_SRC_CHANGED}" = true ] || [ "${E2E_TESTS_CHANGED}" = true ]; then
               e2e=true
             fi
+          fi
+          # The merge queue tests the oldest and the newest PostgreSQL version: a PR that changes keeper or PostgreSQL
+          # code already tested all versions, and main tests all versions after the merge
+          if [ "${EVENT}" = merge_group ]; then
+            all_pg=false
           fi
           # Drafts get the quick checks only; the images and e2e tests run once the PR is ready for review
           if [ "${DRAFT}" = true ]; then
@@ -114,11 +125,11 @@ jobs:
             pgversions='["14","18"]'
           fi
           workflows=${WORKFLOWS_CHANGED:-false}
-          if [ "${EVENT}" != pull_request ]; then
+          if [ "${filtered}" = false ]; then
             workflows=true
           fi
           docs=${DOCS_CHANGED:-false}
-          if [ "${EVENT}" != pull_request ] || [ "${CI_CHANGED}" = true ]; then
+          if [ "${filtered}" = false ] || [ "${CI_CHANGED}" = true ]; then
             docs=true
           fi
           {
@@ -588,8 +599,12 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           echo "Results: ${RESULTS} (event: ${EVENT})"
-          # A job skipped by a path filter is fine on a pull request; everywhere else everything must run
-          if [ "${EVENT}" = pull_request ]; then ok='. == "success" or . == "skipped"'; else ok='. == "success"'; fi
+          # A job skipped by a path filter is fine on a pull request and in the merge queue; on main everything must run
+          if [ "${EVENT}" = pull_request ] || [ "${EVENT}" = merge_group ]; then
+            ok='. == "success" or . == "skipped"'
+          else
+            ok='. == "success"'
+          fi
           if [ "$(echo "${RESULTS}" | jq -r "all(${ok})")" != true ]; then
             echo "::error::All CI jobs must succeed"
             exit 1
