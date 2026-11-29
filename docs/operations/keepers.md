@@ -41,6 +41,44 @@ it when a standby fails.
 The options of `orion-keeper` are in the [command reference](../reference/commands/orion-keeper.md); on Kubernetes, the
 keepers are a StatefulSet (see [Orion on Kubernetes](../deploy/k8s.md)).
 
+### With environment variables
+
+Every option of `orion-keeper` can also be set with an environment variable: `ORIONKEEPER_`, then the name of the
+option in upper case, with `_` instead of `-`. The keeper above, with environment variables:
+
+```bash
+export ORIONKEEPER_CLUSTER_NAME=orion-cluster
+export ORIONKEEPER_STORE_BACKEND=etcdv3
+export ORIONKEEPER_STORE_ENDPOINTS=https://etcd-0:2379
+export ORIONKEEPER_UID=keeper2
+export ORIONKEEPER_DATA_DIR=/var/lib/orion/keeper2
+export ORIONKEEPER_PG_LISTEN_ADDRESS=10.0.0.12
+export ORIONKEEPER_PG_REPL_USERNAME=repluser
+export ORIONKEEPER_PG_REPL_PASSWORDFILE=/etc/orion/repl-password
+export ORIONKEEPER_PG_SU_PASSWORDFILE=/etc/orion/su-password
+orion-keeper
+```
+
+- **An option on the command line wins** over its environment variable, e.g. `orion-keeper --uid keeper3` with
+  `ORIONKEEPER_UID=keeper2` starts `keeper3`.
+- **An empty variable is ignored:** the option keeps its default. To turn off a boolean option, set it to `false`,
+  e.g. `ORIONKEEPER_CAN_BE_MASTER=false`.
+- **The keeper image sets some of them** already: `ORIONKEEPER_CLUSTER_NAME=orion`, `ORIONKEEPER_STORE_BACKEND=etcdv3`,
+  `ORIONKEEPER_DATA_DIR=/pgdata`, `ORIONKEEPER_WAL_DIR=/pgwal/pgwal`, `ORIONKEEPER_PG_PORT=5432`,
+  `ORIONKEEPER_PG_REPL_USERNAME=repluser` and `ORIONKEEPER_PG_BIN_PATH` (the binaries of its PostgreSQL version).
+  Override them with `-e` (or `env:` on Kubernetes). The e2e tests configure their keepers this way.
+- **Prefer the password files** (`ORIONKEEPER_PG_SU_PASSWORDFILE`, `ORIONKEEPER_PG_REPL_PASSWORDFILE`) over
+  `ORIONKEEPER_PG_SU_PASSWORD` and `ORIONKEEPER_PG_REPL_PASSWORD`: the environment of a process can be read by its
+  user and root (`/proc/<pid>/environ`), and the environment of a container with `docker inspect`.
+- With systemd, put the variables in a file and load it with `EnvironmentFile=`, one file per keeper, e.g.
+  `/etc/orion/keeper2.env` with `ORIONKEEPER_UID=keeper2` on a line of its own.
+
+The other components work the same, with their own prefix: `ORIONSENTINEL_`, `ORIONPROXY_`, `ORIONAPI_` and
+`ORIONCLI_`. For `orion-cli`, the variables set the global options, e.g. `ORIONCLI_HOST` and `ORIONCLI_PORT` for
+`orion-cli status` and `orion-cli removekeeper` in a script; they win over `~/.orion/config.yml`. See the
+[command reference](../reference/commands/index.md) for all prefixes, and for the secrets that are only read from the
+environment.
+
 ## Keepers, proxies and sentinels in the status
 
 `orion-cli status` shows the components of the cluster, and the keeper of the primary:
