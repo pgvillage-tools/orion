@@ -80,11 +80,6 @@ plugins:
   # - kroki:
   #     http_method: POST
 
-# The stolon docs in docs/stolon are not published yet: they still describe stolon, and come in one by one, reviewed,
-# before the first release
-exclude_docs: |
-  stolon/
-
 nav:
   - Home: index.md
   - Architecture: architecture.md
@@ -98,6 +93,7 @@ nav:
       - Docker compose: deploy/compose.md
       - Installation: deploy/install.md
       - Kubernetes: deploy/k8s.md
+      - Deployment layouts: deploy/layouts.md
       - The store: deploy/store.md
   - Cluster:
       - Cluster spec: cluster/spec.md
@@ -115,6 +111,7 @@ nav:
       - Custom pg_hba entries: operations/pg-hba.md
       - Managing keepers: operations/keepers.md
       - Monitoring: operations/monitoring.md
+      - PostgreSQL TLS: operations/postgres-tls.md
   - Reference:
       - Commands:
           - reference/commands/index.md

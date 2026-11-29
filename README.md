@@ -14,7 +14,7 @@ You can run Orion on Virtual Machines, and K8s environemts.
 * Uses a cluster store like [etcd](https://etcd.io) (v3 api) or the kubernetes API server as an high available data store and for leader election
 * Asynchronous (default) and [synchronous](docs/operations/sync-replication.md) replication.
 * Full cluster setup in minutes.
-* Easy [cluster administration](docs/stolon/orion-cli.md) with the api nd cli.
+* Easy [cluster administration](docs/deploy/getting-started.md) with the api nd cli.
 * Can do point in time recovery integrating with your preferred backup/restore tool.
 * [Standby cluster](docs/operations/standby-cluster.md) (for multi site replication and near zero downtime migration).
 * Automatic service discovery and dynamic reconfiguration (handles postgres and orion processes changing their addresses).
@@ -66,15 +66,16 @@ flowchart LR
 
 ## Documentation
 
-[Documentation Index](docs/stolon/README.md)
+The documentation is published at <https://pgvillage-tools.github.io/orion>, and its sources are in [docs](docs/index.md).
 
 ## Installation
 
 ## Quick start and examples
 
-* [Simple cluster example](docs/stolon/simplecluster.md)
-* [Kubernetes example](examples/kubernetes/README.md)
-* [Two (or more) nodes setup](docs/stolon/twonodes.md)
+* [Getting started](docs/deploy/getting-started.md)
+* [Docker compose example](docs/deploy/compose.md)
+* [Kubernetes example](docs/deploy/k8s.md)
+* [Two (or more) nodes setup](docs/deploy/layouts.md)
 
 ## Project Status
 
@@ -84,8 +85,8 @@ Anyway it's quite easy to reset a cluster from scratch keeping the current maste
 
 ## Requirements
 
-* PostgreSQL 15, 14, 13, 12, 11, 10, 9.6
-* etcd >= v3.0 or kubernetes >= 1.8 (based on the store you're going to use)
+* PostgreSQL 14 to 18
+* etcd (v3 api) or Kubernetes, depending on the store you use
 
 * OS: currently orion is tested on GNU/Linux (with reports of people using it also on Solaris, *BSD and Darwin)
 
@@ -105,7 +106,7 @@ There can be tons of different partitioning cases. The primary ones are covered 
 
 ## FAQ
 
-See [here](docs/stolon/faq.md) for a list of faq. If you have additional questions please ask.
+See the [FAQ](docs/faq.md). If you have additional questions please ask.
 
 ## Contributing to orion
 

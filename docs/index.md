@@ -45,6 +45,8 @@ run anywhere, come and go, and change their addresses.
   init mode `new`, `existing` or `pitr`.
 - [Installation](deploy/install.md): the binaries of a release, the container images, or a build from source.
 - [Orion on Kubernetes](deploy/k8s.md): run Orion on Kubernetes, with Kubernetes as the store.
+- [Deployment layouts](deploy/layouts.md): the components on two or more hosts, behind a load balancer or a virtual
+  IP.
 - [The store](deploy/store.md): etcd or Kubernetes as the store, TLS and client certificates for etcd, several
   clusters in one store, and what happens when the store is down.
 - [Failover and switchover](operations/failover-switchover.md): when the sentinel fails over, what happens to the old
@@ -54,6 +56,8 @@ run anywhere, come and go, and change their addresses.
 - [Point in time recovery](operations/pitr.md): archive the WAL, take base backups, and restore into a new cluster.
 - [PostgreSQL parameters](operations/postgres-parameters.md): set the parameters of all instances in the cluster
   spec, and when the keeper reloads or restarts PostgreSQL.
+- [PostgreSQL TLS](operations/postgres-tls.md): TLS for clients through the proxy and for replication, and which
+  names the certificate needs.
 - [Sentinel decisions](operations/sentinel-decisions.md): how the sentinel picks the synchronous standbys, switches
   the proxies, and replaces a standby that can't catch up.
 - [Rejoining with pg_rewind](operations/pg-rewind.md): let an old primary rejoin with pg_rewind instead of a full copy,
@@ -67,8 +71,3 @@ run anywhere, come and go, and change their addresses.
   alert on.
 - [Unresponsive standbys](operations/unresponsive-standbys.md): set `tcp_user_timeout`, so a standby that stops
   reading can't block the primary.
-
-!!! note
-    The rest of the documentation still comes from stolon and describes stolon's behaviour. Until it is reviewed and
-    updated for Orion, it lives in
-    [docs/stolon](https://github.com/pgvillage-tools/orion/tree/main/docs/stolon) in the repository.
