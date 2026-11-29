@@ -25,11 +25,21 @@ jobs:
         with:
           version: v1
 
+      # goreleaser sets the pre-release flag of the existing release, to false unless told otherwise, which would turn
+      # a pre-release into a release (and move latest, see build-and-release-images.yml). The config goes outside the
+      # checkout, which goreleaser wants clean.
+      - name: Keep the pre-release flag of the release
+        run: |
+          cp .goreleaser.yaml "$RUNNER_TEMP/goreleaser.yaml"
+          printf 'release:\n  prerelease: %s\n' "$PRERELEASE" >> "$RUNNER_TEMP/goreleaser.yaml"
+        env:
+          PRERELEASE: ${{ github.event.release.prerelease }}
+
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           distribution: goreleaser
           version: '~> v2'
-          args: release --clean
+          args: release --clean --config ${{ runner.temp }}/goreleaser.yaml
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

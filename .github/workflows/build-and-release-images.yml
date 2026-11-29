@@ -1,12 +1,87 @@
 name: Build images and add to ghcr.io upon release
+# - A pre-release (published as such) builds the images with their versioned tags only.
+# - A release (published as such, or a pre-release that is promoted: 'released') points latest and keeper:<pg version>
+#   at the images of the pre-release, so what was tested is what becomes latest. Without them (a release that was never
+#   a pre-release), it builds them, with all tags.
+# A release that is published directly fires both 'published' and 'released': only 'released' acts on it.
 on:
   release:
     types:
       - published
+      - released
+
+env:
+  IMAGES: api cli proxy sentinel
+  # the same as the pgversion matrix of the keeper job
+  PGVERSIONS: 14 15 16 17 18
 
 jobs:
+  check:
+    name: Check for the images of the pre-release
+    if: github.event.action == 'released'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: read
+    outputs:
+      exists: ${{ steps.check.outputs.exists }}
+    steps:
+      - name: Login to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check that every image has the tag
+        id: check
+        run: |
+          exists=true
+          for image in $IMAGES; do
+            docker buildx imagetools inspect "ghcr.io/$REPO/$image:$TAG" > /dev/null 2>&1 || exists=false
+          done
+          for pg in $PGVERSIONS; do
+            docker buildx imagetools inspect "ghcr.io/$REPO/keeper:$pg-$TAG" > /dev/null 2>&1 || exists=false
+          done
+          echo "exists=$exists" >> "$GITHUB_OUTPUT"
+        env:
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+
+  promote:
+    name: Point latest at the images of the pre-release
+    needs: check
+    if: needs.check.outputs.exists == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    steps:
+      - name: Login to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Add the tags, without a rebuild
+        run: |
+          for image in $IMAGES; do
+            docker buildx imagetools create -t "ghcr.io/$REPO/$image:latest" "ghcr.io/$REPO/$image:$TAG"
+          done
+          for pg in $PGVERSIONS; do
+            docker buildx imagetools create -t "ghcr.io/$REPO/keeper:$pg" "ghcr.io/$REPO/keeper:$pg-$TAG"
+          done
+        env:
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+
   e2e-other-images:
     name: Build and push rest of the images
+    needs: check
+    # a pre-release, or a release without the images of a pre-release
+    if: >-
+      !cancelled() && needs.check.result != 'failure' &&
+      ((github.event.action == 'published' && github.event.release.prerelease) ||
+       (github.event.action == 'released' && needs.check.outputs.exists != 'true'))
     runs-on: ubuntu-24.04
     strategy:
       matrix:
@@ -59,6 +134,12 @@ jobs:
 
   keeper:
     name: Push keeper images to ghcr.io
+    needs: check
+    # as e2e-other-images
+    if: >-
+      !cancelled() && needs.check.result != 'failure' &&
+      ((github.event.action == 'published' && github.event.release.prerelease) ||
+       (github.event.action == 'released' && needs.check.outputs.exists != 'true'))
     runs-on: ubuntu-24.04
     permissions:
       packages: write
