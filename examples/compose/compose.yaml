@@ -1,0 +1,135 @@
+# An Orion cluster in containers: etcd, two sentinels, three keepers, a proxy and the api, bootstrapped with orion-cli.
+# A test setup: see docs/deploy/compose.md (https://pgvillage-tools.github.io/orion/deploy/compose/).
+#
+#   cp example.env .env                                    # and change the secrets in it
+#   docker compose up -d
+#   docker compose run --rm cli bootstrap --api-san api    # once: the certificates
+#   docker compose run --rm cli init --wait                # once: the cluster
+#   docker compose run --rm cli status
+name: orion
+
+x-orion-images:
+  # the images of a release; ORION_TAG and ORION_KEEPER_TAG in .env pick another one
+  image: &sentinel-image ghcr.io/pgvillage-tools/orion/sentinel:${ORION_TAG:-latest}
+
+x-sentinel: &sentinel
+  image: *sentinel-image
+  restart: unless-stopped
+  environment:
+    ORIONSENTINEL_STORE_ENDPOINTS: http://etcd:2379
+  depends_on:
+    etcd:
+      condition: service_healthy
+
+x-keeper: &keeper
+  image: ghcr.io/pgvillage-tools/orion/keeper:${ORION_KEEPER_TAG:-18}
+  restart: unless-stopped
+  depends_on:
+    etcd:
+      condition: service_healthy
+
+x-keeper-env: &keeper-env
+  ORIONKEEPER_STORE_ENDPOINTS: http://etcd:2379
+  # a test setup: for a real deployment, use ORIONKEEPER_PG_SU_PASSWORDFILE and ORIONKEEPER_PG_REPL_PASSWORDFILE
+  ORIONKEEPER_PG_SU_PASSWORD: ${ORION_PG_SU_PASSWORD:?set ORION_PG_SU_PASSWORD in .env}
+  ORIONKEEPER_PG_REPL_PASSWORD: ${ORION_PG_REPL_PASSWORD:?set ORION_PG_REPL_PASSWORD in .env}
+
+services:
+  etcd:
+    image: quay.io/coreos/etcd:v3.6.7
+    restart: unless-stopped
+    command:
+      - etcd
+      - --data-dir=/etcd-data
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd:2379
+      - --auto-compaction-retention=1
+    volumes:
+      - etcd-data:/etcd-data
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+      interval: 5s
+      retries: 12
+
+  api:
+    image: ghcr.io/pgvillage-tools/orion/api:${ORION_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      ORIONAPI_STORE_ENDPOINTS: http://etcd:2379
+      # without certificates, the api starts in bootstrap mode, and waits for orion-cli bootstrap with this secret
+      ORIONAPI_BOOTSTRAP_SECRET: ${ORION_BOOTSTRAP_SECRET:?set ORION_BOOTSTRAP_SECRET in .env}
+    ports:
+      - "127.0.0.1:8443:8443" # the api: TLS with a client certificate
+      - "127.0.0.1:8080:8080" # /livez, /readyz, /status and /metrics
+    volumes:
+      # the certificates of the api, which it stores after the bootstrap
+      - api-pki:/etc/orion/api
+    depends_on:
+      etcd:
+        condition: service_healthy
+
+  sentinel1: *sentinel
+  sentinel2: *sentinel
+
+  keeper0:
+    <<: *keeper
+    environment:
+      <<: *keeper-env
+      ORIONKEEPER_UID: keeper0
+      ORIONKEEPER_PG_LISTEN_ADDRESS: keeper0
+    volumes:
+      - keeper0-data:/pgdata
+      - keeper0-wal:/pgwal
+  keeper1:
+    <<: *keeper
+    environment:
+      <<: *keeper-env
+      ORIONKEEPER_UID: keeper1
+      ORIONKEEPER_PG_LISTEN_ADDRESS: keeper1
+    volumes:
+      - keeper1-data:/pgdata
+      - keeper1-wal:/pgwal
+  keeper2:
+    <<: *keeper
+    environment:
+      <<: *keeper-env
+      ORIONKEEPER_UID: keeper2
+      ORIONKEEPER_PG_LISTEN_ADDRESS: keeper2
+    volumes:
+      - keeper2-data:/pgdata
+      - keeper2-wal:/pgwal
+
+  proxy:
+    image: ghcr.io/pgvillage-tools/orion/proxy:${ORION_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      ORIONPROXY_STORE_ENDPOINTS: http://etcd:2379
+    ports:
+      - "127.0.0.1:25432:25432" # PostgreSQL, always the primary
+    depends_on:
+      etcd:
+        condition: service_healthy
+
+  # orion-cli, for `docker compose run --rm cli <command>`; not started by `docker compose up`
+  cli:
+    image: ghcr.io/pgvillage-tools/orion/cli:${ORION_TAG:-latest}
+    profiles: [cli]
+    environment:
+      ORIONCLI_HOST: api
+      ORIONCLI_PORT: "8443"
+      ORIONCLI_BOOTSTRAP_SECRET: ${ORION_BOOTSTRAP_SECRET:?set ORION_BOOTSTRAP_SECRET in .env}
+      ORIONCLI_CA_PASSPHRASE: ${ORION_CA_PASSPHRASE:?set ORION_CA_PASSPHRASE in .env}
+    volumes:
+      # the client certificate of the cli and the CA keys (encrypted with ORION_CA_PASSPHRASE)
+      - cli-home:/root/.orion
+
+volumes:
+  etcd-data:
+  api-pki:
+  keeper0-data:
+  keeper0-wal:
+  keeper1-data:
+  keeper1-wal:
+  keeper2-data:
+  keeper2-wal:
+  cli-home:

@@ -95,6 +95,7 @@ nav:
       - REST api: api/endpoints.md
   - Deploy:
       - Getting started: deploy/getting-started.md
+      - Docker compose: deploy/compose.md
       - Installation: deploy/install.md
       - Kubernetes: deploy/k8s.md
       - The store: deploy/store.md
