@@ -13,6 +13,10 @@ PostgreSQL itself does the TLS of a cluster that Orion manages, as described in 
 to PostgreSQL. For the certificates of the api and the cli, see [Certificates](../api/certificates.md); for the
 store, see [The store](../deploy/store.md#tls-and-client-certificates).
 
+!!! note
+    This is the manual way, for now. Orion will issue the certificates of PostgreSQL from its own CA, set the parameters
+    and renew the certificates itself ([#326](https://github.com/pgvillage-tools/orion/issues/326)).
+
 ## Turn it on
 
 Put the certificate files on every host that runs a keeper, at the same path, and set the parameters in the cluster
