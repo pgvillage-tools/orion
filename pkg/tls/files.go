@@ -15,23 +15,46 @@
 package tls
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 )
 
 const (
 	privateDirMode  os.FileMode = 0o700
+	publicDirMode   os.FileMode = 0o755
 	privateFileMode os.FileMode = 0o600
 	publicFileMode  os.FileMode = 0o644
 )
 
-// writeFile writes data to a temporary file next to path, and renames it to path. The directory is created (only
-// accessible by the owner) when it doesn't exist.
+// MkdirPrivate creates dir, only accessible by the owner, when it doesn't exist. Its missing parents are created like
+// mkdir -p does (0755, minus the umask), so other users can still reach directories next to it: e.g. a keeper running
+// as postgres with its data directory next to the pki directory of an api running as root. An existing dir is left
+// as it is.
+func MkdirPrivate(dir string) error {
+	if info, err := os.Stat(dir); err == nil {
+		if !info.IsDir() {
+			return fmt.Errorf("%s is not a directory", dir)
+		}
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(dir), publicDirMode); err != nil {
+		return fmt.Errorf("failed to create directory %s: %w", filepath.Dir(dir), err)
+	}
+	if err := os.Mkdir(dir, privateDirMode); err != nil && !errors.Is(err, fs.ErrExist) {
+		return fmt.Errorf("failed to create directory %s: %w", dir, err)
+	}
+	return nil
+}
+
+// writeFile writes data to a temporary file next to path, and renames it to path. The directory is created with
+// MkdirPrivate when it doesn't exist.
 func writeFile(path string, data []byte, mode os.FileMode) error {
 	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, privateDirMode); err != nil {
-		return fmt.Errorf("failed to create directory %s: %w", dir, err)
+	if err := MkdirPrivate(dir); err != nil {
+		return err
 	}
 	tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+".*")
 	if err != nil {

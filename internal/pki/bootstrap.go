@@ -204,6 +204,10 @@ func StoreArchive(dir string, certs endpoints.BootstrapCertificates, keys bootst
 	if err = CheckNoCLIFiles(dir); err != nil {
 		return err
 	}
+	// the cli directory first: the CA below it is written first, and would otherwise create it like mkdir -p does
+	if err = oriontls.MkdirPrivate(dir); err != nil {
+		return err
+	}
 	caDir := filepath.Join(dir, CLICADir)
 	files := []file{
 		{path: filepath.Join(caDir, rootName+crtExt), data: certs.Root},

@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -29,11 +30,14 @@ var _ = Describe("PKI", Ordered, func() {
 		tmpDir, err = os.MkdirTemp("", "pkiTest")
 		Expect(err).NotTo(HaveOccurred())
 		opts = pki.InitOptions{
-			CLIDir:  filepath.Join(tmpDir, "cli"),
-			APIDir:  filepath.Join(tmpDir, "api"),
+			CLIDir:  filepath.Join(tmpDir, "home", ".orion", "cli"),
+			APIDir:  filepath.Join(tmpDir, "var", "lib", "orion", "api"),
 			APISANs: []string{"orion-api.example.org", "localhost"},
 		}
+		// a known umask, so the modes of the parents are predictable
+		oldUmask := syscall.Umask(0o022)
 		chain, err = pki.Init(opts)
+		syscall.Umask(oldUmask)
 		Expect(err).NotTo(HaveOccurred())
 	})
 	AfterAll(func() {
@@ -44,6 +48,16 @@ var _ = Describe("PKI", Ordered, func() {
 		It("creates all files", func() {
 			for _, f := range opts.Files() {
 				Expect(f).To(BeAnExistingFile())
+			}
+		})
+		It("makes the cli and api directories accessible for the owner only, and not their parents", func() {
+			for _, dir := range []string{opts.CLIDir, opts.APIDir} {
+				info, err := os.Stat(dir)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(info.Mode().Perm()).To(Equal(os.FileMode(0o700)), dir)
+				info, err = os.Stat(filepath.Dir(dir))
+				Expect(err).NotTo(HaveOccurred())
+				Expect(info.Mode().Perm()).To(Equal(os.FileMode(0o755)), filepath.Dir(dir))
 			}
 		})
 		It("makes private keys readable for the owner only", func() {

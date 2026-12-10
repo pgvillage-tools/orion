@@ -86,6 +86,10 @@ func Init(opts InitOptions) (*oriontls.Chain, error) {
 	if err := opts.check(); err != nil {
 		return nil, err
 	}
+	// the cli directory first: the CA below it is written first, and would otherwise create it like mkdir -p does
+	if err := oriontls.MkdirPrivate(opts.CLIDir); err != nil {
+		return nil, err
+	}
 	chain := newChain(opts, filepath.Join(opts.CLIDir, CLICADir))
 	if err := initialize(&chain); err != nil {
 		return nil, err

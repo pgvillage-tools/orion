@@ -204,6 +204,8 @@ orion-cli bootstrap --host orion-api.example.com --api-san orion.example.com
 - When the last step (the confirmation) failed, run `orion-cli bootstrap confirm`. When the cli lost its files before it
   confirmed, restart the api with `--rebootstrap` to start over; after the confirmation, `--rebootstrap` changes
   nothing.
+- The api creates `--pki-dir` when it doesn't exist, only accessible by its owner (`0700`), and the missing parents
+  like `mkdir -p` (`0755`): other services, like a keeper running as `postgres`, can keep their directories next to it.
 - The api needs to write to `--pki-dir`: in a container, mount a writable volume owned by uid 1000, not a read-only
   directory or a Kubernetes Secret. Bootstrap mode supports one api instance.
 
