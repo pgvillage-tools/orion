@@ -21,7 +21,7 @@ orion-keeper [flags]
       --metrics-listen-address string             metrics listen address i.e "0.0.0.0:8080" (disabled by default)
       --pg-advertise-address string               postgresql instance address from outside. Use it to expose ip different than local ip with a NAT networking config
       --pg-advertise-port string                  postgresql instance port from outside. Use it to expose port different than local port with a PAT networking config
-      --pg-bin-path string                        absolute path to postgresql binaries. If empty they will be searched in the current PATH
+      --pg-bin-path string                        absolute path to postgresql binaries. If empty: pg_ctl in PATH, else /usr/lib/postgresql/*/bin, /usr/pgsql-*/bin or /usr/local/pgsql/bin, for the version of the data dir (a new one: the highest)
       --pg-listen-address string                  postgresql instance listening address, local address used for the postgres instance. For all network interface, you can set the value to '*'.
       --pg-port string                            postgresql instance listening port (default "5432")
       --pg-repl-auth-method string                postgres replication user auth method: scram-sha-256, md5, trust, cert, ident or peer (default "scram-sha-256")

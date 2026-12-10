@@ -137,7 +137,7 @@ func parseVersion(v string) (*semver.Version, error) {
 func pgDataVersion(dataDir string) (*semver.Version, error) {
 	fh, err := os.Open(filepath.Join(dataDir, "PG_VERSION"))
 	if err != nil {
-		return nil, fmt.Errorf("failed to read PG_VERSION: %v", err)
+		return nil, fmt.Errorf("failed to read PG_VERSION: %w", err)
 	}
 	defer handledFileClose(fh)
 
