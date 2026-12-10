@@ -305,6 +305,9 @@ type SignAPIRequestOptions struct {
 	APISANs []string
 	// LeafExpiry is the validity of the new certificate
 	LeafExpiry time.Duration
+	// Intermediate signs the certificate instead of the server intermediate in CLIDir: a new intermediate of
+	// PrepareIntermediate, not stored yet. Current must be signed by the intermediate in CLIDir then.
+	Intermediate *oriontls.Pair
 }
 
 // SignedAPIRequest is the result of SignAPIRequest
@@ -341,14 +344,17 @@ func SignAPIRequest(opts SignAPIRequestOptions) (*SignedAPIRequest, error) {
 	if opts.Current == nil {
 		return nil, errors.New("the current certificate of the api is required")
 	}
-	intermediate, err := LoadIntermediate(opts.CLIDir, ServerIntermediate, opts.CAPassphrase)
+	stored, err := LoadIntermediate(opts.CLIDir, ServerIntermediate, opts.CAPassphrase)
 	if err != nil {
 		return nil, err
 	}
-	if err = signedByIntermediate(opts.Current, opts.CLIDir, ServerIntermediate,
-		intermediate.Cert.X509()); err != nil {
+	if err = signedByIntermediate(opts.Current, opts.CLIDir, ServerIntermediate, stored.Cert.X509()); err != nil {
 		return nil, fmt.Errorf("the certificate of the api is not signed by the intermediate %s of this CA: %w",
 			ServerIntermediate, err)
+	}
+	intermediate := stored
+	if opts.Intermediate != nil {
+		intermediate = *opts.Intermediate
 	}
 	sans, err := apiSANs(opts.Current, opts.APISANs)
 	if err != nil {

@@ -180,6 +180,19 @@ The same lists are in `GET /v1/cluster/status`. Their fields:
 `whoami` doesn't use the store, so it also answers while the store is down. `orion-cli connect` uses it to check the
 connection.
 
+## Certificates
+
+The online renewal of the certificates of the api (see [Renewing certificates](certificates.md)). Only the cli (a
+client certificate with the common name `orion-cli`) can call them; others get 403.
+
+| Method and path | What it does | Answer | cli |
+|-----------------|--------------|--------|-----|
+| `POST /v1/pki/api/csr` | Creates a new private key, which the api keeps in memory for 10 minutes, and returns a certificate request for it: `{"request": <PEM>}`. The body may set `keyAlgorithm`. | 200; 409 without certificates | `pki renew api`, `pki renew intermediate server` |
+| `PUT /v1/pki/api/certificate` | Takes the signed certificate for the last request, `{"chain": <PEM>}`: the certificate followed by its intermediate. With a new server intermediate, also `"root": <PEM>`: the api takes it when that root signed both its current intermediate and the new one. The api stores the certificate with the key, and serves new connections with it. | 200 with `serial` and `notAfter`; 400 for a certificate that doesn't fit; 409 without a recent request | `pki renew api`, `pki renew intermediate server` |
+| `PUT /v1/pki/api/client-ca` | Takes a new api client intermediate, `{"intermediate": <PEM>, "root": <PEM>}`, signed by the root that signed its current one. The api accepts client certificates of the new intermediate, and of the newest one it had while that is valid. | 200 with the `intermediates` it accepts (`serial`, `notAfter`), the new one first; 400 | `pki renew intermediate api-clients` |
+
+The PEM data is base64 encoded in the JSON, like every `[]byte`.
+
 ## Bootstrap
 
 In bootstrap mode, the api port has a self-signed certificate, doesn't ask for a client certificate, and only has

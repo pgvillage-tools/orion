@@ -49,3 +49,17 @@ func (c Connection) PutAPICertificate(cert endpoints.APICertificate) (*endpoints
 	}
 	return &resp, code, nil
 }
+
+// PutAPIClientCA gives the api a new api client intermediate
+func (c Connection) PutAPIClientCA(ca endpoints.APIClientCA) (*endpoints.APIClientCAResponse, int, error) {
+	body, err := json.Marshal(ca)
+	if err != nil {
+		return nil, httpClientError, err
+	}
+	var resp endpoints.APIClientCAResponse
+	code, err := c.do(http.MethodPut, endpoints.APIClientCAEndPoint, body, contentTypeJSON, &resp)
+	if err != nil {
+		return nil, code, err
+	}
+	return &resp, code, nil
+}

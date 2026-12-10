@@ -315,11 +315,158 @@ var _ = Describe("pki renew intermediate", func() {
 		Ω(whoAmI(apiOf(apiDir))).To(Succeed())
 	})
 
-	It("needs an intermediate and --api-dir", func() {
+	It("needs an intermediate", func() {
 		_, apiDir := newPKI()
 		_, _, err := run("pki", "renew", "intermediate", "root", "--api-dir", apiDir)
 		expectError(err, `invalid argument "root"`, "")
-		_, _, err = run("pki", "renew", "intermediate", "server")
-		expectError(err, `required flag(s) "api-dir" not set`, "")
+	})
+
+	Describe("online", func() {
+		var (
+			cliDir    string
+			api       *fakeAPI
+			serving   atomic.Pointer[tls.Certificate]
+			clientCAs atomic.Pointer[x509.CertPool]
+			pending   crypto.Signer
+			// the bodies the fake api got
+			putCert     endpoints.APICertificate
+			putClientCA endpoints.APIClientCA
+			// refuse makes the fake api refuse the new certificate or intermediate
+			refuse bool
+		)
+		caFile := func(elem ...string) string {
+			return filepath.Join(append([]string{cliDir, pki.CLICADir}, elem...)...)
+		}
+		BeforeEach(func() {
+			var apiDir string
+			cliDir, apiDir = newPKI()
+			refuse = false
+			putCert, putClientCA = endpoints.APICertificate{}, endpoints.APIClientCA{}
+			files := pki.APIFiles(apiDir)
+			pair, err := tls.LoadX509KeyPair(files.CertFile, files.KeyFile)
+			Ω(err).NotTo(HaveOccurred())
+			serving.Store(&pair)
+			pool, _, err := pki.LoadCertPool(files.CAFile)
+			Ω(err).NotTo(HaveOccurred())
+			clientCAs.Store(pool)
+			// like the api: new connections get the certificate and the client CAs it has now
+			api = newFakeAPIWithTLS(&tls.Config{
+				MinVersion: tls.VersionTLS13,
+				GetConfigForClient: func(*tls.ClientHelloInfo) (*tls.Config, error) {
+					return &tls.Config{
+						MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{*serving.Load()},
+						ClientCAs: clientCAs.Load(), ClientAuth: tls.RequireAndVerifyClientCert,
+					}, nil
+				},
+			})
+			api.handle(endpoints.WhoAmIEndPoint.Route(endpoints.MethodGet),
+				func(w http.ResponseWriter, _ *http.Request) {
+					writeJSON(w, http.StatusOK, endpoints.WhoAmIResponse{Name: pki.CLIClientName}, "")
+				})
+			api.handle(endpoints.APICertificateRequestEndPoint.Route(endpoints.MethodPost),
+				func(w http.ResponseWriter, _ *http.Request) {
+					key := oriontls.PrivateKey{Algorithm: oriontls.DefaultKeyAlgorithm}
+					Ω(key.Generate()).To(Succeed())
+					pending = key.Signer()
+					der, csrErr := x509.CreateCertificateRequest(rand.Reader, &x509.CertificateRequest{
+						Subject: pkix.Name{CommonName: pki.APIServerName},
+					}, pending)
+					Ω(csrErr).NotTo(HaveOccurred())
+					writeJSON(w, http.StatusOK, endpoints.APICertificateRequestResponse{
+						Request: pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE REQUEST", Bytes: der}),
+					}, "")
+				})
+			api.handle(endpoints.APICertificateEndPoint.Route(endpoints.MethodPut),
+				func(w http.ResponseWriter, r *http.Request) {
+					Ω(json.NewDecoder(r.Body).Decode(&putCert)).To(Succeed())
+					if refuse {
+						writeJSON(w, http.StatusBadRequest, map[string]string{"detail": "refused"}, "")
+						return
+					}
+					keyDER, keyErr := x509.MarshalPKCS8PrivateKey(pending)
+					Ω(keyErr).NotTo(HaveOccurred())
+					renewed, pairErr := tls.X509KeyPair(putCert.Chain,
+						pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER}))
+					Ω(pairErr).NotTo(HaveOccurred())
+					serving.Store(&renewed)
+					writeJSON(w, http.StatusOK, endpoints.APICertificateResponse{
+						Serial: renewed.Leaf.SerialNumber.Text(16), NotAfter: renewed.Leaf.NotAfter,
+					}, "")
+				})
+			api.handle(endpoints.APIClientCAEndPoint.Route(endpoints.MethodPut),
+				func(w http.ResponseWriter, r *http.Request) {
+					Ω(json.NewDecoder(r.Body).Decode(&putClientCA)).To(Succeed())
+					if refuse {
+						writeJSON(w, http.StatusBadRequest, map[string]string{"detail": "refused"}, "")
+						return
+					}
+					pool := clientCAs.Load().Clone()
+					Ω(pool.AppendCertsFromPEM(putClientCA.Intermediate)).To(BeTrue())
+					clientCAs.Store(pool)
+					writeJSON(w, http.StatusOK, endpoints.APIClientCAResponse{
+						Intermediates: make([]endpoints.APIClientCAIntermediate, 2),
+					}, "")
+				})
+		})
+
+		It("renews the server intermediate, and the api certificate on the api", func() {
+			before := mustReadFile(caFile(pki.ServerIntermediate, "ca.crt"))
+			out, _, err := api.run("pki", "renew", "intermediate", "server", "--leaf-validity", "90d")
+			Ω(err).NotTo(HaveOccurred())
+			Ω(out).To(ContainSubstring("Renewed the api certificate orion-api in the api at 127.0.0.1:" + api.port()))
+			Ω(out).To(ContainSubstring("Renewed the intermediate server in " + caFile(pki.ServerIntermediate)))
+			after := mustReadFile(caFile(pki.ServerIntermediate, "ca.crt"))
+			Ω(after).NotTo(Equal(before))
+			Ω(mustReadFile(caFile(pki.ServerIntermediate, pki.PreviousIntermediateFile))).To(Equal(before))
+			Ω(putCert.Root).To(Equal(mustReadFile(caFile("root.crt"))))
+			// the api serves with a certificate of the new intermediate
+			Ω(serving.Load().Certificate[1]).To(Equal(certDER(after)))
+			Ω(api.requestsTo(http.MethodPut, "/v1/pki/api/certificate")).To(HaveLen(1))
+		})
+
+		It("renews the api client intermediate on the api, and then the cli certificate", func() {
+			before := mustReadFile(caFile(pki.APIClientIntermediate, "ca.crt"))
+			oldCert := mustReadFile(pki.CLIFiles(cliDir).CertFile)
+			out, _, err := api.run("pki", "renew", "intermediate", "api-clients")
+			Ω(err).NotTo(HaveOccurred())
+			Ω(out).To(ContainSubstring("Renewed the intermediate api-clients in "))
+			Ω(out).To(ContainSubstring("The api accepts client certificates of 2 api client intermediate(s) now"))
+			Ω(out).To(ContainSubstring("Renewed the client certificate orion-cli in " + cliDir))
+			Ω(out).To(ContainSubstring("The api accepts the new client certificate"))
+			after := mustReadFile(caFile(pki.APIClientIntermediate, "ca.crt"))
+			Ω(after).NotTo(Equal(before))
+			Ω(putClientCA.Intermediate).To(Equal(after))
+			Ω(putClientCA.Root).To(Equal(mustReadFile(caFile("root.crt"))))
+			Ω(mustReadFile(pki.CLIFiles(cliDir).CertFile)).NotTo(Equal(oldCert))
+			// whoami before the change, and with the new certificate
+			Ω(api.requestsTo(http.MethodGet, "/v1/whoami")).To(HaveLen(2))
+		})
+
+		DescribeTable("keeps the intermediate when the api refuses it",
+			func(name, path string) {
+				refuse = true
+				before := mustReadFile(caFile(name, "ca.crt"))
+				_, _, err := api.run("pki", "renew", "intermediate", name)
+				Ω(err).To(MatchError(ContainSubstring("refused")))
+				Ω(mustReadFile(caFile(name, "ca.crt"))).To(Equal(before))
+				Ω(caFile(name, pki.PreviousIntermediateFile)).NotTo(BeAnExistingFile())
+				Ω(api.requestsTo(http.MethodPut, path)).To(HaveLen(1))
+			},
+			Entry("server", pki.ServerIntermediate, "/v1/pki/api/certificate"),
+			Entry("api-clients", pki.APIClientIntermediate, "/v1/pki/api/client-ca"),
+		)
 	})
 })
+
+func mustReadFile(path string) []byte {
+	data, err := os.ReadFile(path)
+	Ω(err).NotTo(HaveOccurred())
+	return data
+}
+
+// certDER returns the DER of the first certificate in data (PEM)
+func certDER(data []byte) []byte {
+	block, _ := pem.Decode(data)
+	Ω(block).NotTo(BeNil())
+	return block.Bytes
+}
