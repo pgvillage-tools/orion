@@ -79,6 +79,25 @@ The other components work the same, with their own prefix: `ORIONSENTINEL_`, `OR
 [command reference](../reference/commands/index.md) for all prefixes, and for the secrets that are only read from the
 environment.
 
+### Several keepers on one host
+
+Keepers of different clusters (or a test setup) can run on one host. Give every keeper its own:
+
+| What | Option | Default |
+|------|--------|---------|
+| Data directory | `--data-dir` | (required) |
+| PostgreSQL port | `--pg-port` | `5432` |
+| Unix socket directory | `--pg-socket-dir` | `/tmp` |
+| Metrics address | `--metrics-listen-address` | (off) |
+| uid | `--uid` | generated, and kept in the data directory |
+
+- **`--pg-socket-dir`** is where PostgreSQL puts its unix socket (`unix_socket_directories`), and where the keeper
+  connects to it. The keeper creates it when it is missing, for its own user only (`0700`). The socket file has the
+  port in its name, so keepers with different ports can share `/tmp`; a directory per keeper (e.g. below its data
+  directory) keeps them apart, also from a `PrivateTmp` of systemd. A unix socket path is at most about 100 bytes:
+  the keeper refuses a longer one.
+- The password files and the settings are per keeper anyway (e.g. one environment file per keeper and cluster).
+
 ## Keepers, proxies and sentinels in the status
 
 `orion-cli status` shows the components of the cluster, and the keeper of the primary:

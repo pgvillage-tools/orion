@@ -25,6 +25,7 @@ import (
 	cluster "github.com/pgvillage-tools/orion/api/v1"
 
 	"github.com/pgvillage-tools/orion/cmd"
+	"github.com/pgvillage-tools/orion/internal/common"
 	"github.com/pgvillage-tools/orion/internal/flagutil"
 	"github.com/pgvillage-tools/orion/internal/keeper"
 	"github.com/pgvillage-tools/orion/internal/logging"
@@ -57,6 +58,9 @@ func init() {
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGAdvertiseAddress, "pg-advertise-address", "", "postgresql instance address from outside. Use it to expose ip different than local ip with a NAT networking config")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGPort, "pg-port", "5432", "postgresql instance listening port")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGAdvertisePort, "pg-advertise-port", "", "postgresql instance port from outside. Use it to expose port different than local port with a PAT networking config")
+	CmdKeeper.PersistentFlags().StringVar(&cfg.PGSocketDir, "pg-socket-dir", common.PgUnixSocketDirectories,
+		"directory of the unix socket of PostgreSQL (unix_socket_directories); created when missing. Give every "+
+			"keeper on a host its own one, e.g. below its data dir")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGBinPath, "pg-bin-path", "", "absolute path to postgresql binaries. If empty they will be searched in the current PATH")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplConnType, "pg-repl-connection-type", keeper.DefaultConnType, "postgres replication user connection type. Default is host.")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplAuthMethod, "pg-repl-auth-method", keeper.DefaultAuthMethod, "postgres replication user auth method: scram-sha-256, md5, trust, cert, ident or peer")

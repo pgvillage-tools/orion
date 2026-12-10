@@ -81,6 +81,7 @@ type PostgresKeeper struct {
 	pgPort                string
 	pgAdvertisePort       string
 	pgBinPath             string
+	pgSocketDir           string
 	pgReplConnType        string
 	pgReplAuthMethod      string
 	pgReplLocalAuthMethod string
@@ -145,6 +146,7 @@ func NewPostgresKeeper(ctx context.Context, cfg *Config, end chan error) (*Postg
 		pgPort:                cfg.PGPort,
 		pgAdvertisePort:       cfg.PGAdvertisePort,
 		pgBinPath:             cfg.PGBinPath,
+		pgSocketDir:           cfg.PGSocketDir,
 		pgReplConnType:        cfg.PGReplConnType,
 		pgReplAuthMethod:      cfg.PGReplAuthMethod,
 		pgReplLocalAuthMethod: cfg.PGReplLocalAuthMethod,
@@ -242,6 +244,7 @@ func (p *PostgresKeeper) Start(ctx context.Context) {
 		p.pgReplUsername,
 		p.pgReplPassword,
 		p.requestTimeout)
+	pgm.SetSocketDir(p.socketDir())
 
 	p.pgm = pgm
 

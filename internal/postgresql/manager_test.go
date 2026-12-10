@@ -522,6 +522,12 @@ var _ = Describe("Manager", func() {
 				"",
 			}, "\n")))
 		})
+		It("stops with the socket dir that is set", func() {
+			fakePgCtl(0, true, 0)
+			m.SetSocketDir("/run/orion/main")
+			Ω(m.Stop(ctx, true)).To(Succeed())
+			Ω(pgCtlArgs()).To(Equal("stop -w -D " + dataDir + " -o -c unix_socket_directories=/run/orion/main -m fast\n"))
+		})
 		It("fails to stop", func() {
 			fakePgCtl(0, false, 1)
 			Ω(m.Stop(ctx, false)).NotTo(Succeed())

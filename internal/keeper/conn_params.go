@@ -21,6 +21,14 @@ import (
 	pg "github.com/pgvillage-tools/orion/internal/postgresql"
 )
 
+// socketDir is the directory of the unix socket of PostgreSQL (--pg-socket-dir)
+func (p *PostgresKeeper) socketDir() string {
+	if p.pgSocketDir == "" {
+		return common.PgUnixSocketDirectories
+	}
+	return p.pgSocketDir
+}
+
 func (p *PostgresKeeper) getSUConnParams(db, followedDB *cluster.DB) pg.ConnParams {
 	cp := pg.ConnParams{}.
 		WithUser(p.pgSUUsername).
@@ -57,7 +65,7 @@ func (p *PostgresKeeper) getReplConnParams(db, followedDB *cluster.DB) pg.ConnPa
 func (p *PostgresKeeper) getLocalConnParams() pg.ConnParams {
 	cp := pg.ConnParams{}.
 		WithUser(p.pgSUUsername).
-		WithHost(common.PgUnixSocketDirectories).
+		WithHost(p.socketDir()).
 		WithSPort(p.pgPort).
 		WithDbName(defaultDatabase)
 		// no sslmode defined since it's not needed and supported over unix sockets
@@ -70,7 +78,7 @@ func (p *PostgresKeeper) getLocalConnParams() pg.ConnParams {
 func (p *PostgresKeeper) getLocalReplConnParams() pg.ConnParams {
 	cp := pg.ConnParams{}.
 		WithUser(p.pgReplUsername).
-		WithHost(common.PgUnixSocketDirectories).
+		WithHost(p.socketDir()).
 		WithSPort(p.pgPort)
 		// no sslmode defined since it's not needed and supported over unix sockets
 
