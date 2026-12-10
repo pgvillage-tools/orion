@@ -28,7 +28,7 @@ tar -xzf orion_v${version}_linux_amd64.tar.gz
 `orion-keeper` runs the PostgreSQL binaries (`initdb`, `pg_ctl`, `postgres`, `pg_basebackup`, `pg_rewind`) of the
 host: install PostgreSQL on the hosts of the keepers. Without `--pg-bin-path`, the keeper finds them itself:
 
-1. `pg_ctl` in `PATH`: the keeper runs the binaries from `PATH`;
+1. all of them in `PATH`: the keeper runs them from `PATH`;
 2. else the first of these directories with all binaries: `/usr/lib/postgresql/<version>/bin` (Debian and Ubuntu),
    `/usr/pgsql-<version>/bin` (RHEL with the PGDG repository) and `/usr/local/pgsql/bin` (built from source).
 

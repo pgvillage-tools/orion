@@ -61,19 +61,19 @@ type binDir struct {
 	version *semver.Version
 }
 
-// FindBinDir finds the directory with the PostgreSQL binaries for the data directory dataDir, in PATH, or else in
+// FindBinDir finds the directory with the PostgreSQL binaries for the data directory dataDir: PATH, or else
 // BinDirGlobs. See BinDirFinder.Find.
 func FindBinDir(dataDir string) (dir string, reason string, err error) {
 	return BinDirFinder{LookPath: exec.LookPath, Globs: BinDirGlobs, BinaryVersion: binaryVersion}.Find(dataDir)
 }
 
 // Find returns the directory with the PostgreSQL binaries for the data directory dataDir, and why it picked it:
-//   - with pg_ctl in PATH, an empty dir: the binaries are run from PATH, like before;
+//   - with all binaries in PATH, an empty dir: the binaries are run from PATH, like before;
 //   - else the directory in Globs that has all binaries the keeper runs. With more than one, the version in PG_VERSION
 //     of an existing data directory, or else the highest version. It never returns binaries of another version than
 //     the one of an existing data directory.
 func (f BinDirFinder) Find(dataDir string) (string, string, error) {
-	if path, err := f.LookPath("pg_ctl"); err == nil {
+	if path, ok := f.inPath(); ok {
 		return "", fmt.Sprintf("using the PostgreSQL binaries in PATH (%s)", path), nil
 	}
 	dirs, err := f.candidates()
@@ -106,6 +106,22 @@ func (f BinDirFinder) Find(dataDir string) (string, string, error) {
 	}
 	return "", "", fmt.Errorf("the data directory %s is PostgreSQL %s, but only found %s: install PostgreSQL %s, "+
 		"or set --pg-bin-path", dataDir, dataVersion.Original(), strings.Join(found, ", "), dataVersion.Original())
+}
+
+// inPath returns the path of pg_ctl when all binaries are in PATH. Only some of them isn't enough: e.g. Debian has
+// pg_basebackup in /usr/bin (a wrapper of postgresql-client-common), but not pg_ctl or initdb.
+func (f BinDirFinder) inPath() (string, bool) {
+	var pgCtl string
+	for _, b := range binaries {
+		path, err := f.LookPath(b)
+		if err != nil {
+			return "", false
+		}
+		if b == "pg_ctl" {
+			pgCtl = path
+		}
+	}
+	return pgCtl, true
 }
 
 // candidates returns the directories in Globs with all binaries, with their version

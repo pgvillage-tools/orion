@@ -59,7 +59,7 @@ func init() {
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGAdvertiseAddress, "pg-advertise-address", "", "postgresql instance address from outside. Use it to expose ip different than local ip with a NAT networking config")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGPort, "pg-port", "5432", "postgresql instance listening port")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGAdvertisePort, "pg-advertise-port", "", "postgresql instance port from outside. Use it to expose port different than local port with a PAT networking config")
-	CmdKeeper.PersistentFlags().StringVar(&cfg.PGBinPath, "pg-bin-path", "", "absolute path to postgresql binaries. If empty: pg_ctl in PATH, else /usr/lib/postgresql/*/bin, /usr/pgsql-*/bin or /usr/local/pgsql/bin, for the version of the data dir (a new one: the highest)")
+	CmdKeeper.PersistentFlags().StringVar(&cfg.PGBinPath, "pg-bin-path", "", "absolute path to postgresql binaries. If empty: PATH when it has all binaries, else /usr/lib/postgresql/*/bin, /usr/pgsql-*/bin or /usr/local/pgsql/bin, for the version of the data dir (a new one: the highest)")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplConnType, "pg-repl-connection-type", keeper.DefaultConnType, "postgres replication user connection type. Default is host.")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplAuthMethod, "pg-repl-auth-method", keeper.DefaultAuthMethod, "postgres replication user auth method: scram-sha-256, md5, trust, cert, ident or peer")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplLocalAuthMethod, "pg-repl-local-auth-method", "", "postgres replication user auth method. Default is same as pg-repl-auth-method.")

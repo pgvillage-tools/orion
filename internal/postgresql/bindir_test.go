@@ -62,7 +62,20 @@ var _ = Describe("BinDirFinder", func() {
 		}
 	})
 
-	It("keeps using PATH when pg_ctl is in it", func() {
+	It("doesn't use PATH with only some binaries in it", func() {
+		want := install("usr/lib/postgresql/18/bin")
+		// like Debian: pg_basebackup in /usr/bin, pg_ctl and initdb not
+		finder.LookPath = func(file string) (string, error) {
+			if file == "pg_basebackup" {
+				return "/usr/bin/pg_basebackup", nil
+			}
+			return "", errors.New("not in PATH")
+		}
+		dir, _, err := finder.Find(dataDir)
+		Ω(err).NotTo(HaveOccurred())
+		Ω(dir).To(Equal(want))
+	})
+	It("keeps using PATH when all binaries are in it", func() {
 		install("usr/lib/postgresql/18/bin")
 		finder.LookPath = func(string) (string, error) { return "/opt/pg/bin/pg_ctl", nil }
 		dir, reason, err := finder.Find(dataDir)
