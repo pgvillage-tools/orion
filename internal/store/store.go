@@ -76,14 +76,18 @@ func CheckCommonConfig(cfg *CommonConfig) error {
 	if cfg.ClusterName == "" {
 		return errors.New("cluster name required")
 	}
-	if cfg.StoreBackend == "" {
-		return errors.New("store backend type required")
+	switch cfg.StoreBackend {
+	case "":
+		// e.g. ORIONKEEPER_STORE_BACKEND set, but empty
+		cfg.StoreBackend = "etcdv3"
+	case "k8s":
+		cfg.StoreBackend = "kubernetes"
 	}
 
 	switch cfg.StoreBackend {
 	case "etcdv3", "kubernetes":
 	case "etcd", "etcdv2", "consul":
-		return fmt.Errorf("store backend %q is no longer supported: use etcdv3 or kubernetes", cfg.StoreBackend)
+		return fmt.Errorf("store backend %q is no longer supported: use etcdv3 or kubernetes (k8s)", cfg.StoreBackend)
 	default:
 		return fmt.Errorf("Unknown store backend: %q", cfg.StoreBackend)
 	}

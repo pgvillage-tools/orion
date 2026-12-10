@@ -37,7 +37,7 @@ orion-keeper [flags]
       --pg-su-password string                     postgres superuser password. Only one of --pg-su-password or --pg-su-passwordfile must be provided. Must be the same for all keepers.
       --pg-su-passwordfile string                 postgres superuser password file. Only one of --pg-su-password or --pg-su-passwordfile must be provided. Must be the same for all keepers)
       --pg-su-username string                     postgres superuser user name. Used for keeper managed instance access and pg_rewind based synchronization. It'll be created on db initialization. Defaults to the name of the effective user running orion-keeper. Must be the same for all keepers.
-      --store-backend string                      store backend type (etcdv3 or kubernetes)
+      --store-backend string                      store backend type: etcdv3, or kubernetes (k8s) (default "etcdv3")
       --store-ca-file string                      verify certificates of HTTPS-enabled store servers using this CA bundle
       --store-cert-file string                    certificate file for client identification to the store
       --store-endpoints string                    a comma-delimited list of store endpoints (use https for tls) (default: http://127.0.0.1:2379)

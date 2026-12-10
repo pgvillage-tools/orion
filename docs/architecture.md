@@ -92,7 +92,7 @@ state in the store.
 
 | Option | Default | |
 |--------|---------|---|
-| `--store-backend` | (required) | `etcdv3` or `kubernetes` |
+| `--store-backend` | `etcdv3` | `etcdv3`, or `kubernetes` (or `k8s`) |
 | `--store-endpoints` | `http://127.0.0.1:2379` | The etcd endpoints, comma-separated (etcdv3 only) |
 | `--store-prefix` | `orion/cluster` | The prefix of the keys in etcd (etcdv3 only) |
 | `--store-timeout` | `5s` | The timeout of a request to the store |

@@ -37,6 +37,16 @@ var _ = Describe("CheckCommonConfig", func() {
 		Entry("kubernetes, which needs nothing more", "kubernetes"),
 	)
 
+	DescribeTable("normalizes the store backend",
+		func(backend, want string) {
+			cfg := CommonConfig{ClusterName: "c", StoreBackend: backend}
+			Ω(CheckCommonConfig(&cfg)).To(Succeed())
+			Ω(cfg.StoreBackend).To(Equal(want))
+		},
+		Entry("none: etcdv3", "", "etcdv3"),
+		Entry("k8s: kubernetes", "k8s", "kubernetes"),
+	)
+
 	DescribeTable("refuses",
 		func(cfg CommonConfig, msg string) {
 			Ω(CheckCommonConfig(&cfg)).To(MatchError(ContainSubstring(msg)))
@@ -48,7 +58,6 @@ var _ = Describe("CheckCommonConfig", func() {
 		Entry("consul, no longer supported", CommonConfig{ClusterName: "c", StoreBackend: "consul"},
 			"no longer supported"),
 		Entry("no cluster name", CommonConfig{StoreBackend: "etcdv3"}, "cluster name required"),
-		Entry("no store backend", CommonConfig{ClusterName: "c"}, "store backend type required"),
 		Entry("an unknown store backend", CommonConfig{ClusterName: "c", StoreBackend: "zookeeper"},
 			"Unknown store backend"),
 	)
