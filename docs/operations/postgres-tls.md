@@ -59,8 +59,7 @@ The keeper writes `pg_hba.conf` (see [Custom pg_hba entries](pg-hba.md)). To ref
 
 ## Between the instances
 
-Standbys connect to the primary with `sslmode=prefer`: they use TLS when the primary has it turned on, and don't verify
-the certificate. `pg_rewind` connects with the sslmode in `--pg-repl-ssl-mode` of the keeper (`prefer` by default).
-
-!!! note
-    The replication connection doesn't use `--pg-repl-ssl-mode` yet: it always uses `prefer`.
+Standbys connect to the primary, for replication (`primary_conninfo` and `pg_basebackup`) and for `pg_rewind`, with the
+sslmode in `--pg-repl-ssl-mode` of the keeper. The default is `prefer`: they use TLS when the primary has it turned
+on, and don't verify the certificate. With `verify-ca` or `verify-full`, put the CA in `~/.postgresql/root.crt` of the
+user that runs the keeper (`postgres`), or set `PGSSLROOTCERT` in its environment.

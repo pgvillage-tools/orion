@@ -976,7 +976,7 @@ var _ = Describe("the connection parameters", func() {
 		Entry("repl", func(p *PostgresKeeper) pg.ConnParams { return p.getReplConnParams(db, followed) },
 			pg.ConnParams{
 				pg.ConnParamKeyUser: "repl", pg.ConnParamKeyHost: "10.0.0.1", pg.ConnParamKeyPort: "5432",
-				pg.ConnParamKeyAppName: appName, pg.ConnParamKeySSLMode: "prefer",
+				pg.ConnParamKeyAppName: appName, pg.ConnParamKeySSLMode: "require",
 			}),
 		Entry("local", func(p *PostgresKeeper) pg.ConnParams { return p.getLocalConnParams() }, pg.ConnParams{
 			pg.ConnParamKeyUser: "su", pg.ConnParamKeyHost: common.PgUnixSocketDirectories,

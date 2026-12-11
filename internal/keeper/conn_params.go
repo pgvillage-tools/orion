@@ -28,11 +28,8 @@ func (p *PostgresKeeper) getSUConnParams(db, followedDB *cluster.DB) pg.ConnPara
 		WithSPort(followedDB.Status.Port).
 		WithAppName(common.OrionName(db.UID)).
 		WithDbName(defaultDatabase).
-		// This is currently only used for pgRewind, which requires a SU (repluser might not be enough).
-		// Pgrewind is the only feature using SU over remote connection
-		// and with that the only type using SU with sslmode.
-		// Therefore we have skipped extra config option for sslmode for SU,
-		// and reuse config for sslmode for repl user instead.
+		// Only pg_rewind uses the superuser over a remote connection (the replication user might not be enough): it
+		// uses the sslmode of replication (--pg-repl-ssl-mode), like the connection of a standby to its primary.
 		WithSSLMode(p.pgReplSslMode)
 
 	if usesPassword(p.pgSUAuthMethod) {
@@ -47,7 +44,7 @@ func (p *PostgresKeeper) getReplConnParams(db, followedDB *cluster.DB) pg.ConnPa
 		WithHost(followedDB.Status.ListenAddress).
 		WithSPort(followedDB.Status.Port).
 		WithAppName(common.OrionName(db.UID)).
-		WithSSLMode("prefer")
+		WithSSLMode(p.pgReplSslMode)
 	if usesPassword(p.pgReplAuthMethod) {
 		cp = cp.WithPassword(p.pgReplPassword)
 	}

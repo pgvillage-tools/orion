@@ -29,7 +29,7 @@ orion-keeper [flags]
       --pg-repl-local-auth-method string          postgres replication user auth method. Default is same as pg-repl-auth-method.
       --pg-repl-password string                   postgres replication user password. Only one of --pg-repl-password or --pg-repl-passwordfile must be provided. Must be the same for all keepers.
       --pg-repl-passwordfile string               postgres replication user password file. Only one of --pg-repl-password or --pg-repl-passwordfile must be provided. Must be the same for all keepers.
-      --pg-repl-ssl-mode string                   postgres replication user ssl-mode. Default is prefer. (default "prefer")
+      --pg-repl-ssl-mode string                   sslmode of the connections to the primary: of replication (primary_conninfo, pg_basebackup) and of pg_rewind (default "prefer")
       --pg-repl-username string                   postgres replication user name. Required. It'll be created on db initialization. Must be the same for all keepers.
       --pg-su-auth-method string                  postgres superuser auth method: scram-sha-256, md5, trust, cert, ident or peer (default "scram-sha-256")
       --pg-su-connection-type string              postgres superuser connection type. Default is host. (default "host")

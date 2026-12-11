@@ -63,7 +63,7 @@ func init() {
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplConnType, "pg-repl-connection-type", keeper.DefaultConnType, "postgres replication user connection type. Default is host.")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplAuthMethod, "pg-repl-auth-method", keeper.DefaultAuthMethod, "postgres replication user auth method: scram-sha-256, md5, trust, cert, ident or peer")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplLocalAuthMethod, "pg-repl-local-auth-method", "", "postgres replication user auth method. Default is same as pg-repl-auth-method.")
-	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplSSLMode, "pg-repl-ssl-mode", "prefer", "postgres replication user ssl-mode. Default is prefer.")
+	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplSSLMode, "pg-repl-ssl-mode", "prefer", "sslmode of the connections to the primary: of replication (primary_conninfo, pg_basebackup) and of pg_rewind")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplUsername, "pg-repl-username", "", "postgres replication user name. Required. It'll be created on db initialization. Must be the same for all keepers.")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplPassword, "pg-repl-password", "", "postgres replication user password. Only one of --pg-repl-password or --pg-repl-passwordfile must be provided. Must be the same for all keepers.")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplPasswordFile, "pg-repl-passwordfile", "", "postgres replication user password file. Only one of --pg-repl-password or --pg-repl-passwordfile must be provided. Must be the same for all keepers.")
