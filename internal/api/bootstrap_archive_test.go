@@ -253,6 +253,68 @@ var _ = Describe("the bootstrap archive endpoints", func() {
 			Expect(w.Code).To(Equal(http.StatusBadRequest))
 		}
 	})
+	Context("joining the PKI of another api", func() {
+		passphrase := []byte("join-http-test-passphrase")
+		var cliDir string
+
+		BeforeEach(func() {
+			cliDir = filepath.Join(GinkgoT().TempDir(), "cli")
+			_, err := pki.Init(pki.InitOptions{CLIDir: cliDir, APIDir: filepath.Join(GinkgoT().TempDir(), "api1"),
+				CAPassphrase: passphrase})
+			Expect(err).NotTo(HaveOccurred())
+			data, err := os.ReadFile(filepath.Join(cliDir, pki.CLICADir, "root.crt"))
+			Expect(err).NotTo(HaveOccurred())
+			block, _ := pem.Decode(data)
+			root, err := x509.ParseCertificate(block.Bytes)
+			Expect(err).NotTo(HaveOccurred())
+			h.bootstrap.claimer = &fakeClaimer{claim: rootFingerprint(root)}
+		})
+
+		It("gives a certificate request, takes the signed certificate, and switches to normal mode", func() {
+			client := proven()
+			var req endpoints.BootstrapJoinRequestResponse
+			resp, _ := post(client, endpoints.BootstrapJoinRequestEndPoint,
+				endpoints.BootstrapJoinRequestRequest{SANs: []string{"api2.example.org"}}, &req)
+			Expect(resp.StatusCode).To(Equal(http.StatusOK))
+			material, err := pki.SignJoinRequest(pki.SignJoinRequestOptions{CLIDir: cliDir, CAPassphrase: passphrase,
+				Request: req.Request})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(material.SANs).To(ContainElements("detected.example.org", "api2.example.org"))
+
+			var status endpoints.BootstrapStatusResponse
+			resp, _ = post(client, endpoints.BootstrapJoinEndPoint, endpoints.BootstrapJoin{Chain: material.Chain,
+				Root: material.Root, ClientCA: material.ClientCA}, &status)
+			Expect(resp.StatusCode).To(Equal(http.StatusOK))
+			Expect(status.Status).To(Equal(endpoints.BootstrapStatusJoined))
+			Expect(h.bootstrapDone).To(BeClosed(), "the api switches to normal mode")
+			Expect(pki.APIFiles(dir).Check()).To(Succeed())
+		})
+
+		It("refuses a join without a certificate request on the connection", func() {
+			resp, _ := post(proven(), endpoints.BootstrapJoinEndPoint, endpoints.BootstrapJoin{}, nil)
+			Expect(resp.StatusCode).To(Equal(http.StatusConflict))
+			Expect(h.bootstrapDone).NotTo(BeClosed())
+		})
+
+		It("refuses a certificate request without the proofs", func() {
+			resp, _ := post(newClient(), endpoints.BootstrapJoinRequestEndPoint,
+				endpoints.BootstrapJoinRequestRequest{}, nil)
+			Expect(resp.StatusCode).To(Equal(http.StatusConflict))
+		})
+
+		It("refuses an invalid body", func() {
+			client := proven()
+			for _, ep := range []endpoints.EndPoint{endpoints.BootstrapJoinRequestEndPoint,
+				endpoints.BootstrapJoinEndPoint} {
+				resp, err := client.Post(server.URL+"/"+endpoints.APIVersion+"/"+string(ep), "application/json",
+					strings.NewReader("{not json"))
+				Expect(err).NotTo(HaveOccurred())
+				Expect(resp.Body.Close()).To(Succeed())
+				Expect(resp.StatusCode).To(Equal(http.StatusBadRequest), string(ep))
+			}
+		})
+	})
+
 })
 
 var _ = Describe("BootstrapConfirmHandler", func() {

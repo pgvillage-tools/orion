@@ -15,8 +15,14 @@
 package cmd
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/json"
+	"encoding/pem"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -58,6 +64,8 @@ type fakeBootstrapAPI struct {
 	normal atomic.Pointer[tls.Config]
 	// confirmed is set when the cli confirmed the bootstrap with its new certificate
 	confirmed atomic.Bool
+	// joinSANs are the extra names the cli sent for a join
+	joinSANs []string
 }
 
 // bootstrapAPI starts a fake api in mode, and returns it
@@ -127,6 +135,38 @@ func bootstrapAPI(mode string) *fakeBootstrapAPI {
 			Ω(err).NotTo(HaveOccurred())
 			f.normal.Store(config)
 			_ = json.NewEncoder(w).Encode(endpoints.BootstrapStatusResponse{Status: endpoints.BootstrapStatusStored})
+		})
+	var joinKey *ecdsa.PrivateKey
+	mux.HandleFunc(endpoints.BootstrapJoinRequestEndPoint.Route(endpoints.MethodPost),
+		func(w http.ResponseWriter, r *http.Request) {
+			var req endpoints.BootstrapJoinRequestRequest
+			Ω(json.NewDecoder(r.Body).Decode(&req)).To(Succeed())
+			f.joinSANs = req.SANs
+			var err error
+			joinKey, err = ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+			Ω(err).NotTo(HaveOccurred())
+			der, err := x509.CreateCertificateRequest(rand.Reader, &x509.CertificateRequest{
+				Subject:     pkix.Name{CommonName: pki.APIServerName},
+				DNSNames:    []string{"api2"},
+				IPAddresses: []net.IP{net.ParseIP("127.0.0.1")},
+			}, joinKey)
+			Ω(err).NotTo(HaveOccurred())
+			_ = json.NewEncoder(w).Encode(endpoints.BootstrapJoinRequestResponse{
+				Request: pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE REQUEST", Bytes: der})})
+		})
+	mux.HandleFunc(endpoints.BootstrapJoinEndPoint.Route(endpoints.MethodPost),
+		func(w http.ResponseWriter, r *http.Request) {
+			var req endpoints.BootstrapJoin
+			Ω(json.NewDecoder(r.Body).Decode(&req)).To(Succeed())
+			keyDER, err := x509.MarshalPKCS8PrivateKey(joinKey)
+			Ω(err).NotTo(HaveOccurred())
+			apiDir := GinkgoT().TempDir()
+			Ω(pki.WriteJoinedAPIFiles(apiDir, req.Chain,
+				pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER}), req.ClientCA)).To(Succeed())
+			config, err := pki.APIFiles(apiDir).ServerConfig()
+			Ω(err).NotTo(HaveOccurred())
+			f.normal.Store(config)
+			_ = json.NewEncoder(w).Encode(endpoints.BootstrapStatusResponse{Status: endpoints.BootstrapStatusJoined})
 		})
 	mux.HandleFunc(endpoints.BootstrapConfirmEndPoint.Route(endpoints.MethodPost),
 		func(w http.ResponseWriter, r *http.Request) {
@@ -334,5 +374,68 @@ var _ = Describe("bootstrap", func() {
 		out, _, err := run("--help")
 		Ω(err).NotTo(HaveOccurred())
 		Ω(strings.Contains(out, "bootstrap")).To(BeTrue())
+	})
+})
+
+var _ = Describe("bootstrap --join", func() {
+	var dir string
+
+	BeforeEach(func() {
+		dir = filepath.Join(GinkgoT().TempDir(), "cli")
+		usePKIDir(dir)
+		bootstrapSecretEnv(testBootstrapSecret)
+		// the flags keep their values between runs in one process
+		DeferCleanup(func() { bootstrapOpts.join, bootstrapOpts.apiSANs = false, nil })
+	})
+
+	// initPKI creates the PKI of an earlier bootstrap in dir, with the CA keys encrypted with testCAPassphrase
+	initPKI := func() {
+		GinkgoHelper()
+		_, err := pki.Init(pki.InitOptions{CLIDir: dir, APIDir: filepath.Join(GinkgoT().TempDir(), "api"),
+			CAPassphrase: []byte(testCAPassphrase)})
+		Ω(err).NotTo(HaveOccurred())
+	}
+
+	It("signs the request of the api with the CA of the cli, and confirms with its client certificate", func() {
+		initPKI()
+		api := bootstrapAPI(endpoints.ModeBootstrap)
+		out, _, err := run(append([]string{"bootstrap", "--join", "--api-san", "lb.example.org"}, api.flags...)...)
+		Ω(err).NotTo(HaveOccurred())
+		Ω(out).To(ContainSubstring("The api proved that it has the bootstrap secret"))
+		Ω(out).To(ContainSubstring("Signed the certificate of the api, for api2, 127.0.0.1, lb.example.org"))
+		Ω(out).To(ContainSubstring("the join is done"))
+		Ω(api.joinSANs).To(Equal([]string{"lb.example.org"}))
+		Ω(api.confirmed.Load()).To(BeTrue())
+	})
+
+	It("needs the certificates of the cli, before it asks for anything", func() {
+		api := bootstrapAPI(endpoints.ModeBootstrap)
+		_, _, err := run(append([]string{"bootstrap", "--join"}, api.flags...)...)
+		Ω(err).To(MatchError(ContainSubstring("--join needs the certificates of the cli")))
+	})
+
+	It("needs the passphrase of the CA keys", func() {
+		initPKI()
+		Ω(os.Setenv(envCAPassphrase, "not-the-passphrase")).To(Succeed())
+		DeferCleanup(os.Setenv, envCAPassphrase, testCAPassphrase)
+		api := bootstrapAPI(endpoints.ModeBootstrap)
+		_, _, err := run(append([]string{"bootstrap", "--join"}, api.flags...)...)
+		Ω(err).To(MatchError(ContainSubstring("join failed")))
+		Ω(api.confirmed.Load()).To(BeFalse())
+	})
+
+	It("refuses an api in normal mode", func() {
+		initPKI()
+		api := bootstrapAPI(endpoints.ModeNormal)
+		_, _, err := run(append([]string{"bootstrap", "--join"}, api.flags...)...)
+		Ω(err).To(MatchError(ContainSubstring("not in bootstrap mode")))
+	})
+
+	It("fails with another secret than the one of the api", func() {
+		initPKI()
+		bootstrapSecretEnv("another secret, long enough for the api")
+		api := bootstrapAPI(endpoints.ModeBootstrap)
+		_, _, err := run(append([]string{"bootstrap", "--join"}, api.flags...)...)
+		Ω(err).To(MatchError(ContainSubstring("bootstrap failed")))
 	})
 })
