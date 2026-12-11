@@ -21,7 +21,6 @@ import (
 	"time"
 
 	apiv1 "github.com/pgvillage-tools/orion/api/v1"
-	"github.com/pgvillage-tools/orion/internal/consensus"
 	endpoints "github.com/pgvillage-tools/orion/pkg/api_endpoints"
 )
 
@@ -40,39 +39,28 @@ func (h *Handlers) FailKeeperHandler(w http.ResponseWriter, r *http.Request) {
 
 	keeperID := r.PathValue("uid")
 
-	cd, pair, err := h.client.GetClusterData(ctx)
-	if err != nil {
-		handleError(ctx, err, w, "failed to get cluster data")
-		return
-	}
-	if cd == nil || cd.Cluster == nil || cd.Cluster.Spec == nil {
-		endpoints.WriteProblem(w, http.StatusNotFound, "there is no cluster yet")
-		return
-	}
-	newCd := cd.DeepCopy()
-	keeperInfo := newCd.Keepers[keeperID]
-	if keeperInfo == nil {
-		endpoints.WriteProblem(w, http.StatusNotFound, "keeper "+keeperID+" doesn't exist")
-		return
-	}
-
-	// The sentinel treats a failed keeper as failed for one check only: when no other keeper can take over the primary
-	// in that check, the primary stays. So refuse to fail the primary when nothing can take over.
-	if !canFailOver(newCd, keeperInfo) {
-		endpoints.WriteProblem(w, http.StatusConflict, "keeper "+keeperID+" runs the primary, and no other keeper "+
-			"can take over now (it needs a healthy keeper with a healthy, converged database on the same timeline)")
-		return
-	}
-
-	keeperInfo.Status.ForceFail = true
-
-	if _, err = h.client.AtomicPutClusterData(ctx, newCd, pair); err != nil {
-		if errors.Is(err, consensus.ErrKeyModified) {
-			endpoints.WriteProblem(w, http.StatusConflict,
-				"the cluster data changed while failing the keeper; try again")
-			return
+	_, err := updateClusterData(ctx, h.client, func(cd *apiv1.Data) (*apiv1.Data, error) {
+		if cd == nil || cd.Cluster == nil || cd.Cluster.Spec == nil {
+			return nil, statusError{status: http.StatusNotFound, err: errors.New("there is no cluster yet")}
 		}
-		handleError(ctx, err, w, "failed to store cluster data")
+		newCd := cd.DeepCopy()
+		keeperInfo := newCd.Keepers[keeperID]
+		if keeperInfo == nil {
+			return nil, statusError{status: http.StatusNotFound,
+				err: errors.New("keeper " + keeperID + " doesn't exist")}
+		}
+		// The sentinel treats a failed keeper as failed for one check only: when no other keeper can take over the
+		// primary in that check, the primary stays. So refuse to fail the primary when nothing can take over.
+		if !canFailOver(newCd, keeperInfo) {
+			return nil, statusError{status: http.StatusConflict, err: errors.New("keeper " + keeperID +
+				" runs the primary, and no other keeper can take over now (it needs a healthy keeper with a " +
+				"healthy, converged database on the same timeline)")}
+		}
+		keeperInfo.Status.ForceFail = true
+		return newCd, nil
+	})
+	if err != nil {
+		writeUpdateError(ctx, w, err, "failed to fail the keeper")
 		return
 	}
 	writeAccepted(w)

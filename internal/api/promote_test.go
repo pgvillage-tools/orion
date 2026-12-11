@@ -47,7 +47,9 @@ var _ = Describe("POST /v1/cluster/actions/promote", func() {
 		// writes is whether the handler writes the promoted cluster data, putErr what that write returns
 		writes bool
 		putErr error
-		status int
+		// conflicts is the number of writes before that one that find the cluster data changed (ErrKeyModified)
+		conflicts int
+		status    int
 	}
 
 	DescribeTable("PromoteClusterHandler",
@@ -55,15 +57,21 @@ var _ = Describe("POST /v1/cluster/actions/promote", func() {
 			store := mockconsensus.NewMockStore(gomock.NewController(GinkgoT()))
 			var ready atomic.Bool
 			h := NewHandlers(store, nil, &ready)
-			store.EXPECT().GetClusterData(gomock.Any()).Return(tc.cd, pair, tc.getErr)
+			// read again for every conflicting write
+			store.EXPECT().GetClusterData(gomock.Any()).Return(tc.cd, pair, tc.getErr).Times(tc.conflicts + 1)
 			var stored *apiv1.Data
 			if tc.writes {
+				writes := 0
 				// only written when the cluster data didn't change since it was read
 				store.EXPECT().AtomicPutClusterData(gomock.Any(), gomock.Any(), pair).DoAndReturn(
 					func(_ any, cd *apiv1.Data, _ *consensus.KVPair) (*consensus.KVPair, error) {
+						writes++
+						if writes <= tc.conflicts {
+							return nil, consensus.ErrKeyModified
+						}
 						stored = cd
 						return &consensus.KVPair{LastIndex: 8}, tc.putErr
-					})
+					}).Times(tc.conflicts + 1)
 			}
 
 			w := httptest.NewRecorder()
@@ -113,9 +121,12 @@ var _ = Describe("POST /v1/cluster/actions/promote", func() {
 		Entry("a failure to read the cluster data returns 500", promoteCase{
 			getErr: errBoom, status: http.StatusInternalServerError,
 		}),
-		Entry("a change while promoting returns 409", promoteCase{
-			cd: standby(), writes: true, putErr: fmt.Errorf("writing: %w", consensus.ErrKeyModified),
-			status: http.StatusConflict,
+		Entry("a change while promoting is retried", promoteCase{
+			cd: standby(), writes: true, conflicts: 1, status: http.StatusAccepted,
+		}),
+		Entry("changes at every try return 409", promoteCase{
+			cd: standby(), writes: true, conflicts: clusterDataTries - 1,
+			putErr: fmt.Errorf("writing: %w", consensus.ErrKeyModified), status: http.StatusConflict,
 		}),
 		Entry("a failing write returns 500", promoteCase{
 			cd: standby(), writes: true, putErr: errBoom, status: http.StatusInternalServerError,

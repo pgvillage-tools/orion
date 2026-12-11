@@ -76,7 +76,7 @@ Every error response is a problem details object ([RFC 9457](https://www.rfc-edi
 | 401 Unauthorized | The request has no identity (it can't happen with a TLS connection with a client certificate). |
 | 403 Forbidden | The identity may not call this endpoint (only `POST /v1/bootstrap/confirm`). |
 | 404 Not Found | There is no cluster yet, or the keeper, proxy or sentinel doesn't exist. |
-| 409 Conflict | The change isn't allowed now, e.g. creating a cluster that exists, or removing the keeper of the primary. Also when the cluster data changed while the api wrote it: try again. |
+| 409 Conflict | The change isn't allowed now, e.g. creating a cluster that exists, or removing the keeper of the primary. Also when the cluster data kept changing while the api wrote it: the api tries 3 times itself (the sentinel writes the cluster data every few seconds), so this is rare; try again. |
 | 412 Precondition Failed | The `If-Match` header doesn't match the current ETag: read again and redo the change. |
 | 415 Unsupported Media Type | A `PATCH` without `Content-Type: application/merge-patch+json` (the answer has an `Accept-Patch` header). |
 | 500 Internal Server Error | Something else failed; the api logs the cause. |
