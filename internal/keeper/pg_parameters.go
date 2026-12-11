@@ -124,7 +124,7 @@ func (p *PostgresKeeper) walKeepSize(db *cluster.DB) string {
 func (p *PostgresKeeper) mandatoryPGParameters(ctx context.Context, db *cluster.DB) common.Parameters {
 	_, logger := logging.GetLogComponent(ctx, logging.KeeperComponent)
 	params := common.Parameters{
-		"unix_socket_directories": common.PgUnixSocketDirectories,
+		"unix_socket_directories": p.socketDir(),
 		"wal_level":               p.walLevel(ctx, db),
 		"hot_standby":             "on",
 	}

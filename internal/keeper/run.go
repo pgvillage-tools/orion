@@ -36,6 +36,15 @@ func Run(ctx context.Context, cfg Config) error {
 	if err := os.MkdirAll(cfg.DataDir, ownerRWExecPermisions); err != nil {
 		return fmt.Errorf("cannot create data dir: %w", err)
 	}
+	if err := CheckSocketDir(cfg.PGSocketDir, cfg.PGPort); err != nil {
+		return err
+	}
+	if cfg.PGSocketDir != "" {
+		// only the keeper and PostgreSQL (the same user) need it; an existing one (e.g. /tmp) stays as it is
+		if err := os.MkdirAll(cfg.PGSocketDir, ownerRWExecPermisions); err != nil {
+			return fmt.Errorf("cannot create the socket dir: %w", err)
+		}
+	}
 
 	// Open (and create if needed) the lock file.
 	// There is no need to clean up this file since we don't use the file as an actual lock. We get a lock

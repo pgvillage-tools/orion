@@ -794,6 +794,33 @@ func fakePGManager(t testing.TB, version string) *pg.Manager {
 	return pg.NewManager(dir, dir, "", nil, nil, "", "", "", "", "", "", 0)
 }
 
+var _ = Describe("the socket dir", func() {
+	It("is /var/run/postgresql by default, and else --pg-socket-dir, for PostgreSQL and the local connections", func() {
+		ctx := context.Background()
+		db := &cluster.DB{Spec: &cluster.DBSpec{}}
+		p := &PostgresKeeper{pgm: fakePGManager(GinkgoTB(), "17")}
+		Expect(p.mandatoryPGParameters(ctx, db)).To(HaveKeyWithValue("unix_socket_directories", "/var/run/postgresql"))
+		Expect(p.getLocalConnParams()[pg.ConnParamKeyHost]).To(Equal("/var/run/postgresql"))
+		p.pgSocketDir = "/run/orion/main"
+		Expect(p.mandatoryPGParameters(ctx, db)).To(HaveKeyWithValue("unix_socket_directories", "/run/orion/main"))
+		Expect(p.getLocalConnParams()[pg.ConnParamKeyHost]).To(Equal("/run/orion/main"))
+		Expect(p.getLocalReplConnParams()[pg.ConnParamKeyHost]).To(Equal("/run/orion/main"))
+	})
+	DescribeTable("CheckSocketDir",
+		func(dir string, ok bool) {
+			err := CheckSocketDir(dir, "5432")
+			if ok {
+				Expect(err).NotTo(HaveOccurred())
+			} else {
+				Expect(err).To(MatchError(ContainSubstring("use a shorter --pg-socket-dir")))
+			}
+		},
+		Entry("none", "", true),
+		Entry("/tmp", "/tmp", true),
+		Entry("a long one", "/"+strings.Repeat("d", 100), false),
+	)
+})
+
 var _ = DescribeTable("walLevel and mandatoryPGParameters",
 	func(version string, params cluster.PGParameters, walLevel, walKey, walValue string) {
 		ctx := context.Background()

@@ -60,6 +60,15 @@ type Manager struct {
 	replUsername       string
 	replPassword       string
 	requestTimeout     time.Duration
+	// socketDir is the directory of the unix socket (unix_socket_directories)
+	socketDir string
+}
+
+// SetSocketDir sets the directory of the unix socket of the instance (default common.PgUnixSocketDirectories)
+func (p *Manager) SetSocketDir(dir string) {
+	if dir != "" {
+		p.socketDir = dir
+	}
 }
 
 // NewManager returns a freshly initialized manager resource
@@ -88,6 +97,7 @@ func NewManager(
 		replUsername:       replUsername,
 		replPassword:       replPassword,
 		requestTimeout:     requestTimeout,
+		socketDir:          common.PgUnixSocketDirectories,
 	}
 }
 
@@ -425,7 +435,7 @@ func (p *Manager) start(ctx context.Context, args ...string) error {
 	logger.Info().Msg("starting database")
 	name := filepath.Join(p.pgBinPath, "postgres")
 	args = append([]string{argDatadir, p.dataDir, "-c",
-		"unix_socket_directories=" + common.PgUnixSocketDirectories}, args...)
+		"unix_socket_directories=" + p.socketDir}, args...)
 	cmd := exec.Command(name, args...)
 	logger.Debug().Str(logCmd, cmd.String()).Msg(logExec)
 	// Pipe command's std[err|out] to parent.
@@ -488,7 +498,7 @@ func (p *Manager) Stop(ctx context.Context, fast bool) error {
 	logger.Info().Msg("stopping database")
 	name := filepath.Join(p.pgBinPath, "pg_ctl")
 	cmd := exec.Command(name, "stop", "-w", argDatadir, p.dataDir, "-o",
-		"-c unix_socket_directories="+common.PgUnixSocketDirectories)
+		"-c unix_socket_directories="+p.socketDir)
 	if fast {
 		cmd.Args = append(cmd.Args, "-m", "fast")
 	}
@@ -507,7 +517,7 @@ func (p *Manager) Stop(ctx context.Context, fast bool) error {
 func (p *Manager) IsStarted() (bool, error) {
 	name := filepath.Join(p.pgBinPath, "pg_ctl")
 	cmd := exec.Command(name, "status", argDatadir, p.dataDir, "-o",
-		"-c unix_socket_directories="+common.PgUnixSocketDirectories)
+		"-c unix_socket_directories="+p.socketDir)
 	_, err := cmd.CombinedOutput()
 	if err != nil {
 		if _, ok := err.(*exec.ExitError); ok {
@@ -535,7 +545,7 @@ func (p *Manager) Reload(ctx context.Context) error {
 
 	name := filepath.Join(p.pgBinPath, "pg_ctl")
 	cmd := exec.Command(name, "reload", argDatadir, p.dataDir, "-o",
-		"-c unix_socket_directories="+common.PgUnixSocketDirectories)
+		"-c unix_socket_directories="+p.socketDir)
 	logger.Debug().Str(logCmd, cmd.String()).Msg(logExec)
 
 	// Pipe command's std[err|out] to parent.

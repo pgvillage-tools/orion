@@ -517,10 +517,16 @@ var _ = Describe("Manager", func() {
 			Ω(m.Stop(ctx, false)).To(Succeed())
 			Ω(m.Stop(ctx, true)).To(Succeed())
 			Ω(pgCtlArgs()).To(Equal(strings.Join([]string{
-				"stop -w -D " + dataDir + " -o -c unix_socket_directories=/tmp",
-				"stop -w -D " + dataDir + " -o -c unix_socket_directories=/tmp -m fast",
+				"stop -w -D " + dataDir + " -o -c unix_socket_directories=/var/run/postgresql",
+				"stop -w -D " + dataDir + " -o -c unix_socket_directories=/var/run/postgresql -m fast",
 				"",
 			}, "\n")))
+		})
+		It("stops with the socket dir that is set", func() {
+			fakePgCtl(0, true, 0)
+			m.SetSocketDir("/run/orion/main")
+			Ω(m.Stop(ctx, true)).To(Succeed())
+			Ω(pgCtlArgs()).To(Equal("stop -w -D " + dataDir + " -o -c unix_socket_directories=/run/orion/main -m fast\n"))
 		})
 		It("fails to stop", func() {
 			fakePgCtl(0, false, 1)
@@ -595,7 +601,7 @@ var _ = Describe("Manager", func() {
 			Ω(readFile(filepath.Join(dataDir, postgresConf))).To(Equal("port = '5432'\n"))
 			Ω(os.Readlink(filepath.Join(dataDir, postgresAutoConf))).To(Equal("/dev/null"))
 			Ω(readFile(filepath.Join(dataDir, "args"))).
-				To(Equal("-D " + dataDir + " -c unix_socket_directories=/tmp\n"))
+				To(Equal("-D " + dataDir + " -c unix_socket_directories=/var/run/postgresql\n"))
 			Ω(m.CurParameters()).To(Equal(common.Parameters{"port": "5432"}))
 			Ω(filepath.Join(dataDir, "pg_wal")).To(BeADirectory())
 		})

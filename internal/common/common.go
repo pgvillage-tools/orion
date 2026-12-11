@@ -38,8 +38,9 @@ const (
 	SentinelLeaderKey = "sentinel-leader"
 )
 
-// PgUnixSocketDirectories is the default unix socket dorectories as passed when starting PostgreSQL
-const PgUnixSocketDirectories = "/tmp"
+// PgUnixSocketDirectories is the default unix socket directory as passed when starting PostgreSQL. It is the one the
+// PostgreSQL packages of Debian and Red Hat and the postgres image use, so psql finds the socket without -h.
+const PgUnixSocketDirectories = "/var/run/postgresql"
 
 // Role is an enum defining the role of a PostgreSQL instance
 type Role string

@@ -20,6 +20,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/pgvillage-tools/orion/internal/logging"
@@ -38,6 +39,7 @@ type Config struct {
 	PGPort                string
 	PGAdvertisePort       string
 	PGBinPath             string
+	PGSocketDir           string
 	PGReplConnType        string
 	PGReplAuthMethod      string
 	PGReplLocalAuthMethod string
@@ -55,6 +57,23 @@ type Config struct {
 	CanBeMaster             bool
 	CanBeSynchronousReplica bool
 	DisableDataDirLocking   bool
+}
+
+// maxSocketPath is the longest path of a unix socket: sun_path is 108 bytes on Linux (104 on macOS), with a closing
+// NUL
+const maxSocketPath = 103
+
+// CheckSocketDir returns an error when the unix socket of PostgreSQL in dir, for port, has a path that is too long
+func CheckSocketDir(dir, port string) error {
+	if dir == "" {
+		return nil
+	}
+	socket := filepath.Join(dir, ".s.PGSQL."+port)
+	if len(socket) > maxSocketPath {
+		return fmt.Errorf("the unix socket %s is %d bytes, longer than a unix socket can be (%d): use a shorter "+
+			"--pg-socket-dir", socket, len(socket), maxSocketPath)
+	}
+	return nil
 }
 
 // validAuthMethods are the auth methods the keeper accepts for the superuser and the replication user

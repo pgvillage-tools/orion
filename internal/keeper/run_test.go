@@ -19,6 +19,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -103,6 +104,12 @@ var _ = Describe("Run", func() {
 			Expect(os.MkdirAll(filepath.Join(cfg.DataDir, "lock"), ownerRWExecPermisions)).To(Succeed())
 			Expect(Run(ctx, cfg)).To(MatchError(ContainSubstring("cannot take exclusive lock")))
 		})
+		It("with a socket dir that is too long", func(ctx SpecContext) {
+			cfg := etcdConfig(dir)
+			cfg.PGPort = "5432"
+			cfg.PGSocketDir = filepath.Join(dir, strings.Repeat("s", 120))
+			Expect(Run(ctx, cfg)).To(MatchError(ContainSubstring("use a shorter --pg-socket-dir")))
+		})
 		It("without a store", func(ctx SpecContext) {
 			// the kubernetes backend needs POD_NAME (and a cluster)
 			GinkgoT().Setenv("POD_NAME", "")
@@ -110,6 +117,22 @@ var _ = Describe("Run", func() {
 			cfg.StoreBackend = "kubernetes"
 			Expect(Run(ctx, cfg)).To(MatchError(ContainSubstring("cannot create keeper")))
 		})
+	})
+
+	It("creates the socket dir, for the owner only", func(sctx SpecContext) {
+		// a short dir: the path of a unix socket is limited
+		dir, err := os.MkdirTemp("/tmp", "ok")
+		Expect(err).NotTo(HaveOccurred())
+		DeferCleanup(os.RemoveAll, dir)
+		cfg := etcdConfig(dir)
+		cfg.PGPort = "5432"
+		cfg.PGSocketDir = filepath.Join(dir, "sock")
+		ctx, cancel := context.WithTimeout(sctx, 300*time.Millisecond)
+		defer cancel()
+		Expect(Run(ctx, cfg)).To(Succeed())
+		info, err := os.Stat(cfg.PGSocketDir)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(info.Mode().Perm()).To(Equal(os.FileMode(ownerRWExecPermisions)))
 	})
 
 	DescribeTable("runs until the context is done",

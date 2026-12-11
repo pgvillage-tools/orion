@@ -31,6 +31,7 @@ orion-keeper [flags]
       --pg-repl-passwordfile string               postgres replication user password file. Only one of --pg-repl-password or --pg-repl-passwordfile must be provided. Must be the same for all keepers.
       --pg-repl-ssl-mode string                   sslmode of the connections to the primary: of replication (primary_conninfo, pg_basebackup) and of pg_rewind (default "prefer")
       --pg-repl-username string                   postgres replication user name. Required. It'll be created on db initialization. Must be the same for all keepers.
+      --pg-socket-dir string                      directory of the unix socket of PostgreSQL (unix_socket_directories); created when missing. Give every keeper on a host its own one, e.g. below its data dir (default "/var/run/postgresql")
       --pg-su-auth-method string                  postgres superuser auth method: scram-sha-256, md5, trust, cert, ident or peer (default "scram-sha-256")
       --pg-su-connection-type string              postgres superuser connection type. Default is host. (default "host")
       --pg-su-local-auth-method string            postgres superuser auth method. Default is same as pg-su-auth-method.
