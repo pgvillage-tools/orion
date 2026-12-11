@@ -204,6 +204,8 @@ base64 (standard, with padding). The shared parts of the protocol are in `pkg/bo
 | `POST /v1/bootstrap/proof` | `{"nonce": <32 bytes>, "proof": <32 bytes>}`: the nonce and the proof of the cli | `{"proof": <32 bytes>}`: the proof of the api |
 | `POST /v1/bootstrap/archive` | `{"publicKey": <the public key of the cli>, "sans": ["lb.example.com", ...], "subject": {"organisation": "PGVillage", "country": "NL", "state": "...", "locality": "..."}}` | The archive (see [The archive](#the-archive)) |
 | `POST /v1/bootstrap/stored` | No body | `{"status": "stored"}`; then the api switches to normal mode |
+| `POST /v1/bootstrap/join/request` | `{"sans": ["api2.example.com", ...], "keyAlgorithm": "ecdsa-p256"}` (both optional), after the proofs, only when another api has the PKI | `{"request": <PEM>}`: a certificate request for a new key of the api, with the names it detects and `sans` |
+| `POST /v1/bootstrap/join` | `{"chain": <PEM>, "root": <PEM>, "clientCA": <PEM>}`: the signed certificate with the server intermediate, the root, and the api client intermediate(s) | `{"status": "joined"}`; then the api switches to normal mode |
 
 In normal mode, with mTLS:
 
@@ -241,7 +243,7 @@ api proof = HMAC-SHA256(secret, "orion-bootstrap api" || 0x00 || api nonce || cl
 |--------|------|
 | `400 Bad Request` | No TLS 1.3, an invalid body, a nonce or proof of the wrong size, an invalid public key, or an invalid name (or more than 32) for the api certificate |
 | `403 Forbidden` | A wrong proof, the secret expired or is used up; a confirmation from another client than the cli |
-| `409 Conflict` | A proof without a challenge on this connection, an archive without a proof, or `stored` without an archive |
+| `409 Conflict` | A proof without a challenge on this connection, an archive without a proof, or `stored` without an archive; an archive while another api has the PKI, or a join while none has it; a join without a certificate request on this connection |
 | `429 Too Many Requests` | Too many wrong proofs, or too many open challenges (with `Retry-After`) |
 
 ### The archive
@@ -403,11 +405,27 @@ its root. The key is only created when it doesn't exist (an atomic create), so t
   its state first (`claimedRoot`), so it knows the claim is its own.
 - **An api in bootstrap mode that finds a claim** refuses the archive (and `stored`) with `409 Conflict`: it would
   make a second CA, which the certificates of the first one don't trust. Another api joins the PKI of the first one
-  instead (#327, in progress): the cli signs a certificate request of that api with the CA keys it has.
+  instead, see below.
 - **A bootstrap that didn't finish releases its claim.** When the api starts in bootstrap mode again with a claim in
   its state (it stopped during `stored`, or `--rebootstrap` before the cli confirmed), it removes the claim first, but
   only when the store still has the same fingerprint.
 - **The kubernetes backend** holds no claim: there the certificates come from Secrets.
+
+**Joining the PKI.** `orion-cli bootstrap --join` bootstraps another api of the cluster (started like the first one,
+in bootstrap mode with its own secret) into the PKI of the first one:
+
+1. The same start: the challenge and the proofs, on one TLS connection.
+2. `join/request`: the api makes a new key, and returns a certificate request with the names it detects and the
+   names of `--api-san`. Its key never leaves it.
+3. The cli signs the request with the server intermediate (it needs the CA keys and their passphrase), and sends the
+   certificate with the server intermediate, the root, and the api client intermediate (and the one it replaced, while
+   that is valid) to `join`.
+4. The api checks them: the certificate is for its key, a server certificate of the api, signed by the intermediate,
+   which is signed by the root; the root is the claimed one; the client CAs are signed by the root. Then it stores
+   them, switches to normal mode, and the cli confirms with its client certificate, as after a first bootstrap.
+
+There is no archive and no CA key on the api, and the api makes no claim of its own: `--rebootstrap` of an api that
+joined only resets that api.
 
 ### When to bootstrap again
 
@@ -522,8 +540,10 @@ Later, each in its own PR:
 
 - [ ] Certificate management in the cli and the api (issue, renew, list), and automatic renewal.
 - [ ] Server and client certificates for PostgreSQL, etcd, RustFS and the other components.
-- [ ] Several api instances (HA) (#327): the claim on the PKI in the store (see [Several apis](#several-apis)); the
-  other apis join with `orion-cli bootstrap --join`, and register in the store so the cli can update all of them.
+- [x] Several api instances (HA) (#327): the claim on the PKI in the store, and the join with
+  `orion-cli bootstrap --join` (see [Several apis](#several-apis)).
+- [ ] The apis register in the store, so the cli can update all of them (the client CA after a renewal of the
+  intermediate, the renewal of each api certificate) (#327).
 - [ ] Kubernetes: certificates created by the cli, mounted from Secrets.
 - [ ] OIDC/OAuth authentication.
 - [ ] ML-DSA signatures, when Go and the clients support them.
