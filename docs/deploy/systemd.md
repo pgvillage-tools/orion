@@ -68,11 +68,16 @@ can run several clusters, each with its own instances and settings.
 | `/var/lib/orion/<cluster>/keeper` | postgres | `0700` | The data of the keeper and PostgreSQL |
 | `/var/lib/orion/<cluster>/api` | orion | `0700` | The certificates of the api |
 | `/var/lib/etcd` | etcd | `0700` | The data of etcd |
+| `/run/postgresql` | postgres | `2775` | The unix socket of PostgreSQL (`--pg-socket-dir`) |
 
 - **The users:** the keeper runs as `postgres` (PostgreSQL refuses to run as root), the sentinel, the proxy and the
   api as `orion`, etcd as `etcd`. None of them runs as root.
 - **The directories in `/var/lib`** are created by systemd (`StateDirectory=`), owned by the user of the service, with
   mode `0700`. Their parents stay owned by root, with mode `0755`.
+- **The socket directory** `/run/postgresql` (also `/var/run/postgresql`) is created by systemd too
+  (`RuntimeDirectory=`), as in the PostgreSQL packages of Debian, so `psql` on the host finds the socket without `-h`.
+  It stays when the keeper stops (`RuntimeDirectoryPreserve=yes`): the keepers of other clusters on the host use it
+  too.
 - **The settings** are environment variables: every option of a component is `ORION<COMPONENT>_<OPTION>`, e.g.
   `--pg-listen-address` of the keeper is `ORIONKEEPER_PG_LISTEN_ADDRESS`. See
   [Managing keepers](../operations/keepers.md#with-environment-variables) and the
