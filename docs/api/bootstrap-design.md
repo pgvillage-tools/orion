@@ -414,7 +414,9 @@ the clock of the api host forward, start a new bootstrap on a running PKI. Renew
   certificate, so with an expired one it can't tell the real api from someone who has an old key of it. An expired
   api certificate is renewed offline: the cli writes the files, and they are copied to the api.
 - **An intermediate** (3 years): the cli issues a new one with the root key, locally, and gives the api the new chain
-  in the same way.
+  in the same way. The api never has the root: the cli sends its certificate along, and the api takes the new
+  intermediate when that root signed both the intermediate it has and the new one. A new api client intermediate is
+  trusted next to the one before it, while that one is valid, so client certificates of either work.
 - **The root** (5 years): a CA rotation, with a period in which both roots are trusted. That is planned work, well
   before the root expires.
 

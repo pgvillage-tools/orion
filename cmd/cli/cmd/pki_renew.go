@@ -91,13 +91,26 @@ var cmdPKIRenewIntermediate = &cobra.Command{
 same subject, signed by the root, and renew the certificates it signs: they don't chain to the
 new key.
 
+Online (without --api-dir), on the api, without a restart:
+
+  server       the api gets a new server certificate, signed by the new intermediate, like
+               pki renew api (online).
+  api-clients  the api gets the new intermediate, and accepts client certificates signed by it
+               and by the current one (while it is valid); then the cli renews its own client
+               certificate, like pki renew cli.
+
+The api must have a valid certificate, and the cli must be able to log in. The cli only stores the
+new intermediate after the api took it: when a step fails, run the command again.
+
+Offline (with --api-dir):
+
   server       the server certificate of the api: written to --api-dir, like pki renew api.
   api-clients  the client certificate of the cli, in --pki-dir, like pki renew cli; the new
                intermediate is written to --api-dir as client-ca.crt.
 
 Copy the files in --api-dir to the --pki-dir of the api: it loads them within a minute, or right
-away on SIGHUP, without a restart. After renewing api-clients, the cli can't reach the api until
-the api has the new client-ca.crt.
+away on SIGHUP, without a restart. After renewing api-clients offline, the cli can't reach the api
+until the api has the new client-ca.crt.
 
 The current certificate of the intermediate is kept as ca/<intermediate>/previous.crt: pki renew
 cli and pki renew api still renew certificates it signed, e.g. when this renewal stopped halfway.
@@ -169,10 +182,10 @@ func init() {
 	flags = cmdPKIRenewIntermediate.Flags()
 	flags.StringVar(&pkiRenewIntermediateOpts.intermediateValidity, "intermediate-validity", "3y",
 		"validity of the new intermediate (e.g. 3y, 1000d)")
-	flags.StringVar(&pkiRenewIntermediateOpts.apiDir, "api-dir", "", "directory to write the api files to")
+	flags.StringVar(&pkiRenewIntermediateOpts.apiDir, "api-dir", "",
+		"renew offline: directory to write the api files to (default: renew online, on the api)")
 	flags.StringSliceVar(&pkiRenewIntermediateOpts.apiSANs, "api-san", nil,
 		"extra name or ip address for the api certificate (server; can be repeated)")
-	_ = cmdPKIRenewIntermediate.MarkFlagRequired("api-dir")
 	cmdPKIRenew.AddCommand(cmdPKIRenewCLI, cmdPKIRenewAPI, cmdPKIRenewIntermediate)
 	cmdPKI.AddCommand(cmdPKIRenew)
 }
@@ -218,7 +231,7 @@ func runPKIRenewAPI(c *cobra.Command, _ []string) error {
 		return err
 	}
 	if pkiRenewAPIOpts.apiDir == "" {
-		return renewAPIOnline(c, files, host, sans, validity, algorithm, passphrase)
+		return renewAPIOnline(c, files, host, sans, validity, algorithm, passphrase, nil)
 	}
 	apiDir, err := pki.ExpandHome(pkiRenewAPIOpts.apiDir)
 	if err != nil {
@@ -282,9 +295,10 @@ func trustedAPICertificate(c *cobra.Command, files pki.TLSFiles, host string) (*
 }
 
 // renewAPIOnline renews the certificate of the api on the api: the api makes the key and a certificate request, the
-// cli signs it, and the api serves with the new certificate
+// cli signs it, and the api serves with the new certificate. With intermediate, the cli signs with that new server
+// intermediate, and stores it once the api took the certificate.
 func renewAPIOnline(c *cobra.Command, files pki.TLSFiles, host string, sans []string, validity time.Duration,
-	algorithm oriontls.KeyAlgorithm, passphrase []byte) error {
+	algorithm oriontls.KeyAlgorithm, passphrase []byte, intermediate *pki.PreparedIntermediate) error {
 	current, err := trustedAPICertificate(c, files, host)
 	if err != nil {
 		return err
@@ -299,15 +313,27 @@ func renewAPIOnline(c *cobra.Command, files pki.TLSFiles, host string, sans []st
 	if err != nil {
 		return apiError("the api didn't create a certificate request", code, err)
 	}
-	signed, err := pki.SignAPIRequest(pki.SignAPIRequestOptions{
+	signOpts := pki.SignAPIRequestOptions{
 		CLIDir: filepath.Dir(files.CertFile), CAPassphrase: passphrase, Request: request.Request, Current: current,
 		APISANs: sans, LeafExpiry: validity,
-	})
+	}
+	put := endpoints.APICertificate{}
+	if intermediate != nil {
+		signOpts.Intermediate = &intermediate.Renewed
+		put.Root = intermediate.RootPEM
+	}
+	signed, err := pki.SignAPIRequest(signOpts)
 	if err != nil {
 		return fmt.Errorf("failed to sign the certificate request of the api: %w", err)
 	}
-	if _, code, err = apiClient.PutAPICertificate(endpoints.APICertificate{Chain: signed.Chain}); err != nil {
+	put.Chain = signed.Chain
+	if _, code, err = apiClient.PutAPICertificate(put); err != nil {
 		return apiError("the api didn't take the new certificate", code, err)
+	}
+	if intermediate != nil {
+		if err = storeIntermediate(intermediate); err != nil {
+			return err
+		}
 	}
 	// a new connection must get the new certificate
 	apiClient.CloseIdleConnections()
@@ -345,23 +371,21 @@ func runPKIRenewIntermediate(c *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
+	renewOpts := pki.RenewIntermediateOptions{
+		CLIDir: cliDir, Name: name, CAPassphrase: passphrase, Expiry: validity, KeyAlgorithm: algorithm,
+	}
+	if apiDir == "" {
+		return renewIntermediateOnline(c, files, renewOpts, leafValidity, algorithm, passphrase)
+	}
 	// check the api directory before anything changes
 	if err = (pki.InitOptions{CLIDir: cliDir, APIDir: apiDir}).CheckDirs(); err != nil {
 		return err
 	}
-	result, err := pki.RenewIntermediate(pki.RenewIntermediateOptions{
-		CLIDir: cliDir, Name: name, CAPassphrase: passphrase, Expiry: validity, KeyAlgorithm: algorithm,
-	})
+	result, err := pki.RenewIntermediate(renewOpts)
 	if err != nil {
 		return fmt.Errorf("failed to renew the intermediate %s: %w", name, err)
 	}
-	stdout("Renewed the intermediate %s in %s: valid until %s (serial %x)", name,
-		filepath.Join(cliDir, pki.CLICADir, name), result.Renewed.NotAfter.Format(time.RFC3339),
-		result.Renewed.SerialNumber)
-	if result.Capped {
-		stderr("warning: the intermediate expires with the root at %s, before the requested validity",
-			result.Intermediate.NotAfter.Format(time.RFC3339))
-	}
+	printIntermediate(cliDir, name, result)
 	if name == pki.ServerIntermediate {
 		return renewAPIOffline(c, cliDir, apiDir, pkiRenewIntermediateOpts.apiSANs, leafValidity, algorithm,
 			passphrase)
@@ -389,4 +413,91 @@ func keyAlgorithmNames() string {
 		names = append(names, string(a))
 	}
 	return strings.Join(names, ", ")
+}
+
+// storeIntermediate stores a new intermediate that the api took; when that fails, the api and the cli disagree, and
+// the error says what to do
+func storeIntermediate(intermediate *pki.PreparedIntermediate) error {
+	if err := intermediate.Store(); err != nil {
+		return fmt.Errorf("the api took the new intermediate, but the cli failed to store it (renew offline with "+
+			"--api-dir, and copy the files to the api): %w", err)
+	}
+	return nil
+}
+
+// printIntermediate reports a renewed intermediate
+func printIntermediate(cliDir, name string, result *pki.RenewResult) {
+	stdout("Renewed the intermediate %s in %s: valid until %s (serial %x)", name,
+		filepath.Join(cliDir, pki.CLICADir, name), result.Renewed.NotAfter.Format(time.RFC3339),
+		result.Renewed.SerialNumber)
+	if result.Capped {
+		stderr("warning: the intermediate expires with the root at %s, before the requested validity",
+			result.Intermediate.NotAfter.Format(time.RFC3339))
+	}
+}
+
+// renewIntermediateOnline renews an intermediate, and gives the api what it needs, on the api: a new server
+// certificate (server), or the new intermediate (api-clients). The cli only stores the new intermediate after the
+// api took it.
+func renewIntermediateOnline(c *cobra.Command, files pki.TLSFiles, opts pki.RenewIntermediateOptions,
+	leafValidity time.Duration, algorithm oriontls.KeyAlgorithm, passphrase []byte) error {
+	host := apiHost(c)
+	if opts.Name == pki.ServerIntermediate {
+		// before anything changes: the api must have a valid certificate of this CA
+		if _, err := trustedAPICertificate(c, files, host); err != nil {
+			return err
+		}
+		prepared, err := pki.PrepareIntermediate(opts)
+		if err != nil {
+			return fmt.Errorf("failed to renew the intermediate %s: %w", opts.Name, err)
+		}
+		sans := append([]string{host}, pkiRenewIntermediateOpts.apiSANs...)
+		if err = renewAPIOnline(c, files, host, sans, leafValidity, algorithm, passphrase, prepared); err != nil {
+			return err
+		}
+		printIntermediate(opts.CLIDir, opts.Name, &prepared.Result)
+		return nil
+	}
+
+	apiClient, err := defaultAPIClient()
+	if err != nil {
+		return err
+	}
+	// before anything changes: the api must accept the cli
+	if _, code, err := apiClient.WhoAmI(); err != nil {
+		return apiError("the cli can't log in to the api", code, err)
+	}
+	prepared, err := pki.PrepareIntermediate(opts)
+	if err != nil {
+		return fmt.Errorf("failed to renew the intermediate %s: %w", opts.Name, err)
+	}
+	resp, code, err := apiClient.PutAPIClientCA(endpoints.APIClientCA{
+		Intermediate: prepared.Renewed.Cert.PEM, Root: prepared.RootPEM,
+	})
+	if err != nil {
+		return apiError("the api didn't take the new intermediate", code, err)
+	}
+	if err = storeIntermediate(prepared); err != nil {
+		return err
+	}
+	printIntermediate(opts.CLIDir, opts.Name, &prepared.Result)
+	stdout("The api accepts client certificates of %d api client intermediate(s) now, the new one first",
+		len(resp.Intermediates))
+	cliResult, err := pki.RenewCLI(pki.RenewCLIOptions{
+		CLIDir: opts.CLIDir, CAPassphrase: passphrase, LeafExpiry: leafValidity, KeyAlgorithm: algorithm,
+	})
+	if err != nil {
+		return fmt.Errorf("failed to renew the client certificate (renew it with `orion-cli pki renew cli`): %w", err)
+	}
+	printRenewed("client certificate", opts.CLIDir, cliResult)
+	// a new client, with the new client certificate
+	apiClient, err = defaultAPIClient()
+	if err != nil {
+		return err
+	}
+	if _, code, err = apiClient.WhoAmI(); err != nil {
+		return apiError("the api refuses the new client certificate", code, err)
+	}
+	stdout("The api accepts the new client certificate")
+	return nil
 }

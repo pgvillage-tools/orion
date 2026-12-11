@@ -44,6 +44,8 @@ type loadedCerts struct {
 	config *tls.Config
 	// certs are all certificates in the files (for the metrics and the expiry warnings)
 	certs []*x509.Certificate
+	// clientCAs are the certificates in the CA file: the api client intermediates
+	clientCAs []*x509.Certificate
 	// digest is a hash of the contents of the files, to see whether they changed
 	digest [sha256.Size]byte
 }
@@ -131,8 +133,9 @@ func (r *certReloader) load(checkValidity bool) (*loadedCerts, error) {
 			ClientCAs:    clientCAs,
 			ClientAuth:   tls.RequireAndVerifyClientCert,
 		},
-		certs:  append(chain, caCerts...),
-		digest: digestOf(certPEM, keyPEM, caPEM),
+		certs:     append(append([]*x509.Certificate{}, chain...), caCerts...),
+		clientCAs: caCerts,
+		digest:    digestOf(certPEM, keyPEM, caPEM),
 	}, nil
 }
 
@@ -260,6 +263,19 @@ func (r *certReloader) intermediate() *x509.Certificate {
 // replace writes a new certificate (chainPEM) and key to the files, and serves new connections with them
 func (r *certReloader) replace(chainPEM, keyPEM []byte) error {
 	if err := pki.ReplacePair(r.files.CertFile, r.files.KeyFile, chainPEM, keyPEM); err != nil {
+		return err
+	}
+	return r.reload()
+}
+
+// clientCAs returns the api client intermediates the api accepts client certificates of now
+func (r *certReloader) clientCAs() []*x509.Certificate {
+	return r.current.Load().clientCAs
+}
+
+// replaceClientCA writes new contents (PEM) to the CA file, and serves new connections with them
+func (r *certReloader) replaceClientCA(caPEM []byte) error {
+	if err := oriontls.WriteFile(r.files.CAFile, caPEM, false); err != nil {
 		return err
 	}
 	return r.reload()

@@ -8,13 +8,26 @@ Replace an intermediate in --pki-dir (its certificate and private key) with a ne
 same subject, signed by the root, and renew the certificates it signs: they don't chain to the
 new key.
 
+Online (without --api-dir), on the api, without a restart:
+
+  server       the api gets a new server certificate, signed by the new intermediate, like
+               pki renew api (online).
+  api-clients  the api gets the new intermediate, and accepts client certificates signed by it
+               and by the current one (while it is valid); then the cli renews its own client
+               certificate, like pki renew cli.
+
+The api must have a valid certificate, and the cli must be able to log in. The cli only stores the
+new intermediate after the api took it: when a step fails, run the command again.
+
+Offline (with --api-dir):
+
   server       the server certificate of the api: written to --api-dir, like pki renew api.
   api-clients  the client certificate of the cli, in --pki-dir, like pki renew cli; the new
                intermediate is written to --api-dir as client-ca.crt.
 
 Copy the files in --api-dir to the --pki-dir of the api: it loads them within a minute, or right
-away on SIGHUP, without a restart. After renewing api-clients, the cli can't reach the api until
-the api has the new client-ca.crt.
+away on SIGHUP, without a restart. After renewing api-clients offline, the cli can't reach the api
+until the api has the new client-ca.crt.
 
 The current certificate of the intermediate is kept as ca/<intermediate>/previous.crt: pki renew
 cli and pki renew api still renew certificates it signed, e.g. when this renewal stopped halfway.
@@ -32,7 +45,7 @@ orion-cli pki renew intermediate {server|api-clients} [flags]
 ### Options
 
 ```
-      --api-dir string                 directory to write the api files to
+      --api-dir string                 renew offline: directory to write the api files to (default: renew online, on the api)
       --api-san strings                extra name or ip address for the api certificate (server; can be repeated)
       --ca-passphrase-file string      file with the passphrase for the CA keys (- for stdin; default: ORIONCLI_CA_PASSPHRASE, else a prompt)
   -h, --help[=true|false]              help for intermediate

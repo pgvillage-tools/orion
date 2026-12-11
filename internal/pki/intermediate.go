@@ -92,10 +92,24 @@ type RenewIntermediateOptions struct {
 	KeyAlgorithm oriontls.KeyAlgorithm
 }
 
-// RenewIntermediate replaces the intermediate name (its certificate and private key) in the CA directory with a new
-// one, with the same subject, signed by the root. The current certificate is kept as PreviousIntermediateFile. The
-// certificates that the intermediate signed still need to be renewed: they don't chain to the new key.
-func RenewIntermediate(opts RenewIntermediateOptions) (*RenewResult, error) {
+// PreparedIntermediate is a new intermediate, made by PrepareIntermediate, that is not stored yet: an online renewal
+// first gives it to the api, and only stores it when the api took it
+type PreparedIntermediate struct {
+	// Renewed is the new intermediate: its certificate and private key (encrypted with the passphrase of the CA keys)
+	Renewed oriontls.Pair
+	// RootPEM is the certificate of the root that signed it, PEM encoded
+	RootPEM []byte
+	// Result describes the renewal
+	Result RenewResult
+
+	name    string
+	cliDir  string
+	current oriontls.Pair
+}
+
+// PrepareIntermediate makes a new intermediate name, with the same subject as the current one, signed by the root,
+// without storing it: see Store
+func PrepareIntermediate(opts RenewIntermediateOptions) (*PreparedIntermediate, error) {
 	if !slices.Contains(Intermediates(), opts.Name) {
 		return nil, fmt.Errorf("unknown intermediate %q (expected one of %v)", opts.Name, Intermediates())
 	}
@@ -132,21 +146,76 @@ func RenewIntermediate(opts RenewIntermediateOptions) (*RenewResult, error) {
 	if err = renewed.Process(root); err != nil {
 		return nil, fmt.Errorf("failed to create the intermediate %s: %w", opts.Name, err)
 	}
-	dir := intermediateDir(opts.CLIDir, opts.Name)
-	if err = oriontls.WriteFile(filepath.Join(dir, PreviousIntermediateFile), current.Cert.PEM, false); err != nil {
-		return nil, fmt.Errorf("failed to keep the current intermediate: %w", err)
+	cert := renewed.Cert.X509()
+	return &PreparedIntermediate{
+		Renewed: renewed,
+		RootPEM: root.Cert.PEM,
+		Result: RenewResult{
+			Previous:     current.Cert.X509(),
+			Renewed:      cert,
+			Capped:       cert.NotAfter.Equal(root.Cert.X509().NotAfter),
+			Intermediate: root.Cert.X509(),
+		},
+		name:    opts.Name,
+		cliDir:  opts.CLIDir,
+		current: current,
+	}, nil
+}
+
+// Store replaces the intermediate in the CA directory with the new one. The current certificate is kept as
+// PreviousIntermediateFile. The certificates that the intermediate signed still need to be renewed: they don't chain
+// to the new key.
+func (p *PreparedIntermediate) Store() error {
+	dir := intermediateDir(p.cliDir, p.name)
+	if err := oriontls.WriteFile(filepath.Join(dir, PreviousIntermediateFile), p.current.Cert.PEM, false); err != nil {
+		return fmt.Errorf("failed to keep the current intermediate: %w", err)
 	}
-	if err = ReplacePair(current.Cert.Path, current.PrivateKey.Path, renewed.Cert.PEM,
-		renewed.PrivateKey.PEM); err != nil {
+	return ReplacePair(p.current.Cert.Path, p.current.PrivateKey.Path, p.Renewed.Cert.PEM, p.Renewed.PrivateKey.PEM)
+}
+
+// RenewIntermediate replaces the intermediate name (its certificate and private key) in the CA directory with a new
+// one, with the same subject, signed by the root: PrepareIntermediate and Store
+func RenewIntermediate(opts RenewIntermediateOptions) (*RenewResult, error) {
+	prepared, err := PrepareIntermediate(opts)
+	if err != nil {
 		return nil, err
 	}
-	cert := renewed.Cert.X509()
-	return &RenewResult{
-		Previous:     current.Cert.X509(),
-		Renewed:      cert,
-		Capped:       cert.NotAfter.Equal(root.Cert.X509().NotAfter),
-		Intermediate: root.Cert.X509(),
-	}, nil
+	if err = prepared.Store(); err != nil {
+		return nil, err
+	}
+	return &prepared.Result, nil
+}
+
+// errNewIntermediate is a new intermediate that can't be trusted
+var errNewIntermediate = errors.New("invalid intermediate")
+
+// CheckNewIntermediate checks that renewed can replace current: both are signed by root, renewed is a CA with the
+// same name, valid at now. root itself needn't be trusted: that it signed current, which is trusted, makes it the
+// root of this CA.
+func CheckNewIntermediate(root, current, renewed *x509.Certificate, now time.Time) error {
+	if !root.IsCA {
+		return fmt.Errorf("%w: the root %q is not a CA", errNewIntermediate, root.Subject.CommonName)
+	}
+	if err := current.CheckSignatureFrom(root); err != nil {
+		return fmt.Errorf("%w: the root %q didn't sign the intermediate %q the api has: %v", errNewIntermediate,
+			root.Subject.CommonName, current.Subject.CommonName, err)
+	}
+	if err := renewed.CheckSignatureFrom(root); err != nil {
+		return fmt.Errorf("%w: the root %q didn't sign the new intermediate: %v", errNewIntermediate,
+			root.Subject.CommonName, err)
+	}
+	if !renewed.IsCA || !renewed.BasicConstraintsValid {
+		return fmt.Errorf("%w: the new intermediate is not a CA", errNewIntermediate)
+	}
+	if renewed.Subject.CommonName != current.Subject.CommonName {
+		return fmt.Errorf("%w: the new intermediate is %q, not %q", errNewIntermediate, renewed.Subject.CommonName,
+			current.Subject.CommonName)
+	}
+	if now.Before(renewed.NotBefore) || now.After(renewed.NotAfter) {
+		return fmt.Errorf("%w: the new intermediate is valid from %s to %s only", errNewIntermediate,
+			renewed.NotBefore.Format(time.RFC3339), renewed.NotAfter.Format(time.RFC3339))
+	}
+	return nil
 }
 
 // WriteAPIClientCA writes the api client intermediate of the cli in cliDir to the api directory apiDir, as

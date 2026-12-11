@@ -26,6 +26,10 @@ const (
 	// APICertificateEndPoint takes the signed certificate for the last request (PUT, APICertificate, returns
 	// APICertificateResponse): the api stores it with the new key, and serves new connections with it
 	APICertificateEndPoint EndPoint = "pki/api/certificate"
+	// APIClientCAEndPoint takes a new api client intermediate (PUT, APIClientCA, returns APIClientCAResponse): the
+	// api accepts client certificates signed by it from then on, and by the intermediates it had, while they are
+	// valid
+	APIClientCAEndPoint EndPoint = "pki/api/client-ca"
 )
 
 // APICertificateRequestRequest is sent to the APICertificateRequestEndPoint
@@ -44,11 +48,37 @@ type APICertificateRequestResponse struct {
 type APICertificate struct {
 	// Chain is the new certificate followed by the server intermediate that signed it, PEM encoded (base64 in JSON)
 	Chain []byte `json:"chain"`
+	// Root is the root of the CA, PEM encoded: only with a new server intermediate (an online renewal of the
+	// intermediate). The api trusts the new intermediate when the root signed it and the intermediate the api has.
+	Root []byte `json:"root,omitempty"`
 }
 
 // APICertificateResponse is returned by the APICertificateEndPoint
 type APICertificateResponse struct {
 	// Serial is the serial number of the certificate the api serves with now (hex)
+	Serial string `json:"serial"`
+	// NotAfter is its expiry
+	NotAfter time.Time `json:"notAfter"`
+}
+
+// APIClientCA is sent to the APIClientCAEndPoint
+type APIClientCA struct {
+	// Intermediate is the new api client intermediate, PEM encoded (base64 in JSON)
+	Intermediate []byte `json:"intermediate"`
+	// Root is the root of the CA, PEM encoded: the api trusts the new intermediate when the root signed it and an
+	// api client intermediate the api has
+	Root []byte `json:"root"`
+}
+
+// APIClientCAResponse is returned by the APIClientCAEndPoint
+type APIClientCAResponse struct {
+	// Intermediates are the api client intermediates the api accepts client certificates of now, the new one first
+	Intermediates []APIClientCAIntermediate `json:"intermediates"`
+}
+
+// APIClientCAIntermediate is an api client intermediate the api accepts client certificates of
+type APIClientCAIntermediate struct {
+	// Serial is its serial number (hex)
 	Serial string `json:"serial"`
 	// NotAfter is its expiry
 	NotAfter time.Time `json:"notAfter"`
