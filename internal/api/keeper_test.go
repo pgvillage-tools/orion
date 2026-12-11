@@ -69,6 +69,7 @@ var _ = Describe("DELETE /v1/cluster/keepers/{uid}", func() {
 		getErr    error
 		writes    bool
 		putErr    error
+		conflicts int // the number of writes before that one that find the cluster data changed
 		status    int
 		keepers   string // the keepers in the stored cluster data
 		dbs       string // the dbs in the stored cluster data
@@ -80,14 +81,20 @@ var _ = Describe("DELETE /v1/cluster/keepers/{uid}", func() {
 			ctrl := gomock.NewController(GinkgoT())
 			store := mockconsensus.NewMockStore(ctrl)
 			pair := &consensus.KVPair{LastIndex: 7}
-			store.EXPECT().GetClusterData(gomock.Any()).Return(tc.cd, pair, tc.getErr)
+			// read again for every conflicting write
+			store.EXPECT().GetClusterData(gomock.Any()).Return(tc.cd, pair, tc.getErr).Times(tc.conflicts + 1)
 			var stored *apiv1.Data
 			if tc.writes {
+				writes := 0
 				store.EXPECT().AtomicPutClusterData(gomock.Any(), gomock.Any(), pair).DoAndReturn(
 					func(_ context.Context, cd *apiv1.Data, _ *consensus.KVPair) (*consensus.KVPair, error) {
+						writes++
+						if writes <= tc.conflicts {
+							return nil, consensus.ErrKeyModified
+						}
 						stored = cd
 						return &consensus.KVPair{LastIndex: 8}, tc.putErr
-					})
+					}).Times(tc.conflicts + 1)
 			}
 			var ready atomic.Bool
 			h := NewHandlers(store, mockconsensus.NewMockElection(ctrl), &ready)
@@ -141,9 +148,13 @@ var _ = Describe("DELETE /v1/cluster/keepers/{uid}", func() {
 		Entry("the cluster data cannot be read", deleteCase{
 			keeper: "keeper2", getErr: errBoom, status: http.StatusInternalServerError,
 		}),
-		Entry("the cluster data changed while removing", deleteCase{
-			keeper: "keeper2", cd: keeperTestData(), writes: true, putErr: modified, status: http.StatusConflict,
-			keepers: "keeper1,keeper3", dbs: "db1", detailHas: "try again",
+		Entry("the cluster data changed while removing: tried again", deleteCase{
+			keeper: "keeper2", cd: keeperTestData(), writes: true, conflicts: 1, status: http.StatusAccepted,
+			keepers: "keeper1,keeper3", dbs: "db1",
+		}),
+		Entry("the cluster data changed at every try", deleteCase{
+			keeper: "keeper2", cd: keeperTestData(), writes: true, conflicts: clusterDataTries - 1, putErr: modified,
+			status: http.StatusConflict, keepers: "keeper1,keeper3", dbs: "db1", detailHas: "try again",
 		}),
 		Entry("the cluster data cannot be written", deleteCase{
 			keeper: "keeper2", cd: keeperTestData(), writes: true, putErr: errBoom,

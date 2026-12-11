@@ -133,20 +133,28 @@ var _ = Describe("POST /v1/cluster/keepers/{uid}/actions/fail", func() {
 		// stores is true when the handler must write the cluster data; putErr is what that write returns
 		stores bool
 		putErr error
-		status int
+		// conflicts is the number of writes before that one that find the cluster data changed (ErrKeyModified)
+		conflicts int
+		status    int
 	}
 
 	DescribeTable("FailKeeperHandler",
 		func(tc failCase) {
 			store := mockconsensus.NewMockStore(gomock.NewController(GinkgoT()))
-			store.EXPECT().GetClusterData(gomock.Any()).Return(tc.cd, pair, tc.getErr)
+			// read again for every conflicting write
+			store.EXPECT().GetClusterData(gomock.Any()).Return(tc.cd, pair, tc.getErr).Times(tc.conflicts + 1)
 			var stored *apiv1.Data
 			if tc.stores {
+				writes := 0
 				store.EXPECT().AtomicPutClusterData(gomock.Any(), gomock.Any(), pair).DoAndReturn(
 					func(_ any, cd *apiv1.Data, _ *consensus.KVPair) (*consensus.KVPair, error) {
+						writes++
+						if writes <= tc.conflicts {
+							return nil, consensus.ErrKeyModified
+						}
 						stored = cd
 						return &consensus.KVPair{Key: pair.Key, LastIndex: pair.LastIndex + 1}, tc.putErr
-					})
+					}).Times(tc.conflicts + 1)
 			}
 			var ready atomic.Bool
 			h := NewHandlers(store, mockconsensus.NewMockElection(gomock.NewController(GinkgoT())), &ready)
@@ -200,9 +208,12 @@ var _ = Describe("POST /v1/cluster/keepers/{uid}/actions/fail", func() {
 		Entry("the cluster data cannot be read", failCase{
 			getErr: errBoom, keeper: "keeper1", status: http.StatusInternalServerError,
 		}),
-		Entry("the cluster data changed in the meantime", failCase{
-			cd: data(nil), keeper: "keeper1", stores: true, putErr: fmt.Errorf("put: %w", consensus.ErrKeyModified),
-			status: http.StatusConflict,
+		Entry("the cluster data changed in the meantime: tried again", failCase{
+			cd: data(nil), keeper: "keeper1", stores: true, conflicts: 1, status: http.StatusAccepted,
+		}),
+		Entry("the cluster data changed at every try", failCase{
+			cd: data(nil), keeper: "keeper1", stores: true, conflicts: clusterDataTries - 1,
+			putErr: fmt.Errorf("put: %w", consensus.ErrKeyModified), status: http.StatusConflict,
 		}),
 		Entry("the cluster data cannot be stored", failCase{
 			cd: data(nil), keeper: "keeper1", stores: true, putErr: errBoom, status: http.StatusInternalServerError,

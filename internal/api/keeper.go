@@ -21,7 +21,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/pgvillage-tools/orion/internal/consensus"
+	apiv1 "github.com/pgvillage-tools/orion/api/v1"
 	endpoints "github.com/pgvillage-tools/orion/pkg/api_endpoints"
 )
 
@@ -39,39 +39,30 @@ func (h *Handlers) DeleteKeeperHandler(w http.ResponseWriter, r *http.Request) {
 	ctx, cancelFunc := context.WithDeadline(r.Context(), time.Now().Add(h.storeTimeout))
 	defer cancelFunc()
 
-	cd, pair, err := h.client.GetClusterData(ctx)
-	if err != nil {
-		handleError(ctx, err, w, "failed to get cluster data")
-		return
-	}
-	if cd == nil || cd.Cluster == nil || cd.Cluster.Spec == nil {
-		endpoints.WriteProblem(w, http.StatusNotFound, "there is no cluster yet")
-		return
-	}
 	keeperID := r.PathValue("uid")
-	newCd := cd.DeepCopy()
-	keeper, exists := newCd.Keepers[keeperID]
-	if !exists {
-		endpoints.WriteProblem(w, http.StatusNotFound, "keeper "+keeperID+" doesn't exist")
-		return
-	}
-	if db := newCd.FindDB(keeper); db != nil {
-		if db.UID == newCd.Cluster.Status.Master {
-			endpoints.WriteProblem(w, http.StatusConflict, fmt.Sprintf("keeper %[1]s runs the primary: fail it first "+
-				"(POST /v1/cluster/keepers/%[1]s/actions/fail), and remove it once another keeper runs the primary",
-				keeperID))
-			return
+	_, err := updateClusterData(ctx, h.client, func(cd *apiv1.Data) (*apiv1.Data, error) {
+		if cd == nil || cd.Cluster == nil || cd.Cluster.Spec == nil {
+			return nil, statusError{status: http.StatusNotFound, err: errors.New("there is no cluster yet")}
 		}
-		delete(newCd.DBs, db.UID)
-	}
-	delete(newCd.Keepers, keeperID)
-	if _, err = h.client.AtomicPutClusterData(ctx, newCd, pair); err != nil {
-		if errors.Is(err, consensus.ErrKeyModified) {
-			endpoints.WriteProblem(w, http.StatusConflict,
-				"the cluster data changed while removing the keeper; try again")
-			return
+		newCd := cd.DeepCopy()
+		keeper, exists := newCd.Keepers[keeperID]
+		if !exists {
+			return nil, statusError{status: http.StatusNotFound,
+				err: errors.New("keeper " + keeperID + " doesn't exist")}
 		}
-		handleError(ctx, err, w, "failed to delete the keeper")
+		if db := newCd.FindDB(keeper); db != nil {
+			if db.UID == newCd.Cluster.Status.Master {
+				return nil, statusError{status: http.StatusConflict, err: fmt.Errorf("keeper %[1]s runs the "+
+					"primary: fail it first (POST /v1/cluster/keepers/%[1]s/actions/fail), and remove it once "+
+					"another keeper runs the primary", keeperID)}
+			}
+			delete(newCd.DBs, db.UID)
+		}
+		delete(newCd.Keepers, keeperID)
+		return newCd, nil
+	})
+	if err != nil {
+		writeUpdateError(ctx, w, err, "failed to delete the keeper")
 		return
 	}
 	writeAccepted(w)

@@ -21,7 +21,6 @@ import (
 	"time"
 
 	apiv1 "github.com/pgvillage-tools/orion/api/v1"
-	"github.com/pgvillage-tools/orion/internal/consensus"
 	"github.com/pgvillage-tools/orion/internal/util"
 	endpoints "github.com/pgvillage-tools/orion/pkg/api_endpoints"
 )
@@ -39,31 +38,25 @@ func (h *Handlers) PromoteClusterHandler(w http.ResponseWriter, r *http.Request)
 	ctx, cancelFunc := context.WithDeadline(r.Context(), time.Now().Add(h.storeTimeout))
 	defer cancelFunc()
 
-	cd, pair, err := h.client.GetClusterData(ctx)
-	if err != nil {
-		handleError(ctx, err, w, "failed to get cluster data")
-		return
-	}
-	if cd == nil || cd.Cluster == nil || cd.Cluster.Spec == nil {
-		endpoints.WriteProblem(w, http.StatusNotFound, "there is no cluster yet")
-		return
-	}
-	// without a role in the spec, the cluster has the default role (primary)
-	if *cd.Cluster.DefSpec().Role == apiv1.Primary {
-		// nothing to do
-		w.WriteHeader(http.StatusOK)
-		return
-	}
-
-	newCd := cd.DeepCopy()
-	newCd.Cluster.Spec.Role = util.ToPtr(apiv1.Primary)
-	if _, err = h.client.AtomicPutClusterData(ctx, newCd, pair); err != nil {
-		if errors.Is(err, consensus.ErrKeyModified) {
-			endpoints.WriteProblem(w, http.StatusConflict,
-				"the cluster data changed while promoting the cluster; try again")
-			return
+	written, err := updateClusterData(ctx, h.client, func(cd *apiv1.Data) (*apiv1.Data, error) {
+		if cd == nil || cd.Cluster == nil || cd.Cluster.Spec == nil {
+			return nil, statusError{status: http.StatusNotFound, err: errors.New("there is no cluster yet")}
 		}
-		handleError(ctx, err, w, "failed to promote this replicaset")
+		// without a role in the spec, the cluster has the default role (primary): nothing to do
+		if *cd.Cluster.DefSpec().Role == apiv1.Primary {
+			return nil, nil
+		}
+		newCd := cd.DeepCopy()
+		newCd.Cluster.Spec.Role = util.ToPtr(apiv1.Primary)
+		return newCd, nil
+	})
+	if err != nil {
+		writeUpdateError(ctx, w, err, "failed to promote this replicaset")
+		return
+	}
+	if !written {
+		// a primary cluster stays as it is
+		w.WriteHeader(http.StatusOK)
 		return
 	}
 	writeAccepted(w)
