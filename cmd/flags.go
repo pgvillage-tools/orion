@@ -39,8 +39,8 @@ func AddCommonFlags(cmd *cobra.Command, cfg *store.CommonConfig) {
 	cmd.PersistentFlags().StringVar(
 		&cfg.StoreBackend,
 		"store-backend",
-		"",
-		"store backend type (etcdv3 or kubernetes)")
+		"etcdv3",
+		"store backend type: etcdv3, or kubernetes (k8s)")
 
 	cmd.PersistentFlags().StringVar(
 		&cfg.StoreEndpoints,

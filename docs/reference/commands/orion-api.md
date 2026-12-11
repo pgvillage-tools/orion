@@ -24,7 +24,7 @@ orion-api [flags]
       --probe-port uint                      port for /livez, /readyz, /status and /metrics (plain HTTP, no authentication) (default 8080)
       --rebootstrap[=true|false]             remove the files of a bootstrap the cli didn't confirm (e.g. it lost them), and start a new one
       --shutdown-delay duration              on SIGTERM, the time /readyz returns 503 before the api stops, so load balancers stop sending requests (default 5s)
-      --store-backend string                 store backend type (etcdv3 or kubernetes)
+      --store-backend string                 store backend type: etcdv3, or kubernetes (k8s) (default "etcdv3")
       --store-ca-file string                 verify certificates of HTTPS-enabled store servers using this CA bundle
       --store-cert-file string               certificate file for client identification to the store
       --store-endpoints string               a comma-delimited list of store endpoints (use https for tls) (default: http://127.0.0.1:2379)

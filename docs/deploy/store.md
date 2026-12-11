@@ -14,7 +14,7 @@ All Orion components keep their state in a store, and talk to each other only th
 | `--store-backend` | Store | Use it for |
 |-------------------|-------|------------|
 | `etcdv3` | An etcd cluster (the v3 api) | Virtual machines and bare metal, or Kubernetes with a dedicated etcd |
-| `kubernetes` | The Kubernetes api server | Orion on Kubernetes without an etcd of its own, see [Orion on Kubernetes](k8s.md) |
+| `kubernetes` (or `k8s`) | The Kubernetes api server | Orion on Kubernetes without an etcd of its own, see [Orion on Kubernetes](k8s.md) |
 
 The store backends `etcd`, `etcdv2` and `consul` of stolon are no longer supported: a component refuses to start with
 them.
@@ -27,7 +27,7 @@ store options. The cli has none: it only talks to the api.
 | Option | Default | |
 |--------|---------|---|
 | `--cluster-name` | (required) | The name of the cluster |
-| `--store-backend` | (required) | `etcdv3` or `kubernetes` |
+| `--store-backend` | `etcdv3` | `etcdv3`, or `kubernetes` (or `k8s`) |
 | `--store-endpoints` | `http://127.0.0.1:2379` | The etcd endpoints, comma-separated (etcdv3 only) |
 | `--store-prefix` | `orion/cluster` | The prefix of the keys in etcd (etcdv3 only) |
 | `--store-timeout` | `5s` | The timeout of a request to the store |

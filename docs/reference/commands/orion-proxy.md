@@ -18,7 +18,7 @@ orion-proxy [flags]
       --metrics-listen-address string        metrics listen address i.e "0.0.0.0:8080" (disabled by default)
       --port string                          proxy listening port (default "5432")
       --stop-listening[=true|false]          stop listening on store error (default true)
-      --store-backend string                 store backend type (etcdv3 or kubernetes)
+      --store-backend string                 store backend type: etcdv3, or kubernetes (k8s) (default "etcdv3")
       --store-ca-file string                 verify certificates of HTTPS-enabled store servers using this CA bundle
       --store-cert-file string               certificate file for client identification to the store
       --store-endpoints string               a comma-delimited list of store endpoints (use https for tls) (default: http://127.0.0.1:2379)
