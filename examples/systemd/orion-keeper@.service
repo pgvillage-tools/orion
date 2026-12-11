@@ -31,7 +31,13 @@ RestartSec=5s
 NoNewPrivileges=yes
 ProtectSystem=full
 ProtectHome=yes
-# no PrivateTmp: PostgreSQL puts its unix socket in /tmp
+PrivateTmp=yes
+# /run/postgresql (= /var/run/postgresql), the default --pg-socket-dir: the unix socket of PostgreSQL. The
+# PostgreSQL packages create it too; systemd chowns it to postgres. Mode 2775 as in Debian, so members of group
+# postgres can put sockets there too. Preserved, because other keepers (clusters) on this host use it as well.
+RuntimeDirectory=postgresql
+RuntimeDirectoryMode=2775
+RuntimeDirectoryPreserve=yes
 
 [Install]
 WantedBy=multi-user.target
