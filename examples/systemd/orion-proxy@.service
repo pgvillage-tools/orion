@@ -1,0 +1,26 @@
+# The proxy of Orion cluster %i: clients connect to it, it forwards to the primary.
+# Install: /etc/systemd/system/orion-proxy@.service; settings: /etc/orion/%i/proxy.env
+# Start:   systemctl enable --now orion-proxy@<cluster>
+# Docs:    https://pgvillage-tools.github.io/orion/latest/deploy/systemd/
+[Unit]
+Description=Orion proxy of cluster %i
+Documentation=https://pgvillage-tools.github.io/orion/latest/deploy/systemd/
+Wants=network-online.target
+After=network-online.target etcd.service
+
+[Service]
+Type=simple
+User=orion
+Group=orion
+Environment=ORIONPROXY_CLUSTER_NAME=%i
+EnvironmentFile=/etc/orion/%i/proxy.env
+ExecStart=/usr/local/bin/orion-proxy
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

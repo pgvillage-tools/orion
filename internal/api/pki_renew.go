@@ -74,6 +74,7 @@ func (h *Handlers) APICertificateRoutes() []Route {
 	return []Route{
 		{endpoints.APICertificateRequestEndPoint.Route(endpoints.MethodPost), h.APICertificateRequestHandler},
 		{endpoints.APICertificateEndPoint.Route(endpoints.MethodPut), h.APICertificateHandler},
+		{endpoints.APIClientCAEndPoint.Route(endpoints.MethodPut), h.APIClientCAHandler},
 	}
 }
 
@@ -148,12 +149,10 @@ func (h *Handlers) APICertificateRequestHandler(w http.ResponseWriter, r *http.R
 // errRenewal is a problem with the certificate of a renewal, answered with 400
 var errRenewal = errors.New("invalid certificate")
 
-// checkRenewal checks that chain (PEM) is a valid certificate for key, signed by intermediate (the one the api serves
-// with now), and returns it
-func checkRenewal(chainPEM []byte, key crypto.Signer, intermediate *x509.Certificate, now time.Time) (
-	*x509.Certificate, error) {
+// parseCertificates returns the certificates in data (PEM)
+func parseCertificates(data []byte) ([]*x509.Certificate, error) {
 	var certs []*x509.Certificate
-	for rest := chainPEM; ; {
+	for rest := data; ; {
 		var block *pem.Block
 		if block, rest = pem.Decode(rest); block == nil {
 			break
@@ -167,6 +166,30 @@ func checkRenewal(chainPEM []byte, key crypto.Signer, intermediate *x509.Certifi
 		}
 		certs = append(certs, c)
 	}
+	return certs, nil
+}
+
+// parseOne returns the one certificate in data (PEM); what names it in errors
+func parseOne(data []byte, what string) (*x509.Certificate, error) {
+	certs, err := parseCertificates(data)
+	if err != nil {
+		return nil, err
+	}
+	if len(certs) != 1 {
+		return nil, fmt.Errorf("%w: expected one certificate for the %s, got %d", errRenewal, what, len(certs))
+	}
+	return certs[0], nil
+}
+
+// checkRenewal checks that chain (PEM) is a valid certificate for key, signed by intermediate (the one the api serves
+// with now), and returns it. With rootPEM, the certificate may be signed by a new intermediate (in the chain) instead:
+// one that the root signed, like the intermediate the api has.
+func checkRenewal(chainPEM, rootPEM []byte, key crypto.Signer, intermediate *x509.Certificate, now time.Time) (
+	*x509.Certificate, error) {
+	certs, err := parseCertificates(chainPEM)
+	if err != nil {
+		return nil, err
+	}
 	if len(certs) != 2 {
 		return nil, fmt.Errorf("%w: expected the certificate and its intermediate, got %d certificates", errRenewal,
 			len(certs))
@@ -177,8 +200,18 @@ func checkRenewal(chainPEM []byte, key crypto.Signer, intermediate *x509.Certifi
 		return nil, fmt.Errorf("%w: it isn't for the key of the last certificate request", errRenewal)
 	}
 	if !certs[1].Equal(intermediate) {
-		return nil, fmt.Errorf("%w: it isn't signed by the intermediate the api has (%s): renewing the "+
-			"intermediate needs the offline renewal", errRenewal, intermediate.Subject.CommonName)
+		if len(rootPEM) == 0 {
+			return nil, fmt.Errorf("%w: it isn't signed by the intermediate the api has (%s), and there is no root "+
+				"to check a new intermediate with", errRenewal, intermediate.Subject.CommonName)
+		}
+		root, err := parseOne(rootPEM, "root")
+		if err != nil {
+			return nil, err
+		}
+		if err = pki.CheckNewIntermediate(root, intermediate, certs[1], now); err != nil {
+			return nil, fmt.Errorf("%w: %v", errRenewal, err)
+		}
+		intermediate = certs[1]
 	}
 	if err := leaf.CheckSignatureFrom(intermediate); err != nil {
 		return nil, fmt.Errorf("%w: %v", errRenewal, err)
@@ -221,7 +254,7 @@ func (h *Handlers) APICertificateHandler(w http.ResponseWriter, r *http.Request)
 		endpoints.WriteProblem(w, http.StatusConflict, "the certificate of the api has no intermediate")
 		return
 	}
-	leaf, err := checkRenewal(req.Chain, key, intermediate, now)
+	leaf, err := checkRenewal(req.Chain, req.Root, key, intermediate, now)
 	if err != nil {
 		endpoints.WriteProblem(w, http.StatusBadRequest, err.Error())
 		return
@@ -238,6 +271,88 @@ func (h *Handlers) APICertificateHandler(w http.ResponseWriter, r *http.Request)
 	}
 	h.renewal.clear()
 	serial := hex.EncodeToString(leaf.SerialNumber.Bytes())
-	logger.Info().Str("serial", serial).Time("notAfter", leaf.NotAfter).Msg("renewed the api certificate")
+	logger.Info().Str("serial", serial).Time("notAfter", leaf.NotAfter).Str("issuer", leaf.Issuer.CommonName).
+		Msg("renewed the api certificate")
 	h.writeJSON(ctx, w, endpoints.APICertificateResponse{Serial: serial, NotAfter: leaf.NotAfter})
+}
+
+// newClientCAs returns the api client intermediates the api accepts after a renewal of the intermediate: renewed (to
+// be checked with root first), and the newest one it has now while that is valid, for the client certificates it
+// signed. Older ones go.
+func newClientCAs(root, renewed *x509.Certificate, current []*x509.Certificate, now time.Time) (
+	[]*x509.Certificate, error) {
+	var trusted error = fmt.Errorf("%w: the api has no api client intermediate", errRenewal)
+	var newest *x509.Certificate
+	for _, c := range current {
+		if c.Equal(renewed) {
+			// the same intermediate again: nothing changes
+			return current, nil
+		}
+		if err := pki.CheckNewIntermediate(root, c, renewed, now); err != nil {
+			trusted = err
+			continue
+		}
+		trusted = nil
+		// the most recently issued one (the first in the file wins a tie): it signs the current client certificates
+		if newest == nil || c.NotBefore.After(newest.NotBefore) {
+			newest = c
+		}
+	}
+	if trusted != nil {
+		return nil, fmt.Errorf("%w: %v", errRenewal, trusted)
+	}
+	cas := []*x509.Certificate{renewed}
+	if now.Before(newest.NotAfter) {
+		cas = append(cas, newest)
+	}
+	return cas, nil
+}
+
+// APIClientCAHandler takes a new api client intermediate: the api accepts client certificates signed by it from now
+// on, and by the newest one it had while that one is valid
+func (h *Handlers) APIClientCAHandler(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	_, logger := logging.GetLogComponent(ctx, logging.WebApiComponent)
+	if !onlyCLI(w, r) {
+		return
+	}
+	if h.certs == nil {
+		endpoints.WriteProblem(w, http.StatusConflict, "the api has no certificates to renew")
+		return
+	}
+	var req endpoints.APIClientCA
+	if err := decodeBody(r, &req); err != nil {
+		endpoints.WriteProblem(w, http.StatusBadRequest, "invalid request: "+err.Error())
+		return
+	}
+	renewed, err := parseOne(req.Intermediate, "intermediate")
+	if err != nil {
+		endpoints.WriteProblem(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	root, err := parseOne(req.Root, "root")
+	if err != nil {
+		endpoints.WriteProblem(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	cas, err := newClientCAs(root, renewed, h.certs.clientCAs(), time.Now())
+	if err != nil {
+		endpoints.WriteProblem(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	var data []byte
+	resp := endpoints.APIClientCAResponse{}
+	for _, c := range cas {
+		data = append(data, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: c.Raw})...)
+		resp.Intermediates = append(resp.Intermediates, endpoints.APIClientCAIntermediate{
+			Serial: hex.EncodeToString(c.SerialNumber.Bytes()), NotAfter: c.NotAfter,
+		})
+	}
+	if err = h.certs.replaceClientCA(data); err != nil && !errors.Is(err, errUnchanged) {
+		handleError(ctx, err, w, "failed to store the new api client intermediate: use the offline renewal")
+		return
+	}
+	logger.Info().Str("serial", resp.Intermediates[0].Serial).Time("notAfter", renewed.NotAfter).
+		Int("intermediates", len(cas)).Msg("renewed the api client intermediate")
+	h.writeJSON(ctx, w, resp)
 }

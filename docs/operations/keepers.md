@@ -70,8 +70,9 @@ orion-keeper
 - **Prefer the password files** (`ORIONKEEPER_PG_SU_PASSWORDFILE`, `ORIONKEEPER_PG_REPL_PASSWORDFILE`) over
   `ORIONKEEPER_PG_SU_PASSWORD` and `ORIONKEEPER_PG_REPL_PASSWORD`: the environment of a process can be read by its
   user and root (`/proc/<pid>/environ`), and the environment of a container with `docker inspect`.
-- With systemd, put the variables in a file and load it with `EnvironmentFile=`, one file per keeper, e.g.
-  `/etc/orion/keeper2.env` with `ORIONKEEPER_UID=keeper2` on a line of its own.
+- With systemd, put the variables in a file and load it with `EnvironmentFile=`, one file per keeper and cluster, e.g.
+  `/etc/orion/main/keeper.env` with `ORIONKEEPER_UID=keeper2` on a line of its own. See
+  [Orion with systemd](../deploy/systemd.md).
 
 The other components work the same, with their own prefix: `ORIONSENTINEL_`, `ORIONPROXY_`, `ORIONAPI_` and
 `ORIONCLI_`. For `orion-cli`, the variables set the global options, e.g. `ORIONCLI_HOST` and `ORIONCLI_PORT` for

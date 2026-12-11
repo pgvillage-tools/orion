@@ -345,8 +345,8 @@ orion-cli pki renew api
   an old key of it, so it refuses: renew it offline. The cli also refuses an api of another CA.
 - **The api must be able to write its files.** With a read-only `--pki-dir` (e.g. a Kubernetes Secret), the api
   refuses the certificate and keeps its own: renew offline, and update the Secret.
-- **The intermediate stays the same.** A certificate of a new intermediate is refused: renew the intermediate
-  offline (see [The intermediates](#the-intermediates)).
+- **The intermediate stays the same.** To change it, renew the intermediate (see
+  [The intermediates](#the-intermediates)).
 - `--key-algorithm` sets the algorithm of the new key (default: that of the current key of the api);
   `--leaf-validity` and the passphrase work like for the cli certificate.
 
@@ -379,7 +379,37 @@ scp ~/.orion/api/server.crt ~/.orion/api/server.key ~/.orion/api/client-ca.crt o
 ### The intermediates
 
 The intermediates expire after 3 years (`--intermediate-validity` of `pki init`), and the certificates they sign
-never outlive them. Renew an intermediate before it expires, together with the certificates it signs:
+never outlive them. Renew an intermediate before it expires, together with the certificates it signs. Online, on the
+api, without a restart:
+
+```bash
+orion-cli pki renew intermediate server
+# Passphrase for the CA keys:
+# Renewed the api certificate orion-api in the api at orion-api.example.com:8443: valid until 2027-11-26T07:31:00Z (serial 1f3a…)
+# Names on the certificate: orion-api, localhost, 127.0.0.1, ::1, orion-api.example.com
+# The api serves new connections with it; its private key never left the api
+# Renewed the intermediate server in /home/me/.orion/cli/ca/server: valid until 2029-11-26T07:31:00Z (serial 7b21…)
+
+orion-cli pki renew intermediate api-clients
+# Passphrase for the CA keys:
+# Renewed the intermediate api-clients in /home/me/.orion/cli/ca/api-clients: valid until 2029-11-26T07:31:00Z (serial 3c9d…)
+# The api accepts client certificates of 2 api client intermediate(s) now, the new one first
+# Renewed the client certificate orion-cli in /home/me/.orion/cli: valid until 2027-11-26T07:31:00Z (serial 5e0c…)
+# The api accepts the new client certificate
+```
+
+- **`server`:** the api gets a new certificate signed by the new intermediate, like `pki renew api` (online): the api
+  makes the key, the cli signs the request. The cli sends the root along: the api has no root, and takes the new
+  intermediate when the root signed both the intermediate it has and the new one.
+- **`api-clients`:** the api gets the new intermediate, also checked against the root, and accepts client
+  certificates signed by it and by the one before it, while that one is valid (`client-ca.crt` holds both, the new one
+  first). Then the cli renews its own client certificate, and checks that the api accepts it.
+- **The cli only stores the new intermediate after the api took it.** When the api refuses it, or the connection
+  breaks, nothing changed: run the command again.
+- **The api must have a valid certificate** and accept the cli, like for the online renewal of the api certificate;
+  with a read-only `--pki-dir` (e.g. a Kubernetes Secret), renew offline.
+
+Offline, in a directory that you copy to the api:
 
 ```bash
 orion-cli pki renew intermediate server --api-dir ~/.orion/api
@@ -412,8 +442,8 @@ orion-cli pki renew intermediate api-clients --api-dir ~/.orion/api
   each current key).
 - **The intermediate never outlives the root.** When the root expires first, the cli warns. Renewing the root is not
   supported yet.
-- For now, an intermediate is renewed offline only: copy the files in `--api-dir` to the api, which loads them
-  without a restart.
+- Offline, copy the files in `--api-dir` to the api, which loads them without a restart. `client-ca.crt` then only
+  holds the new intermediate.
 
 ## Using the cli
 

@@ -20,6 +20,7 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 
 	cluster "github.com/pgvillage-tools/orion/api/v1"
@@ -29,6 +30,7 @@ import (
 	"github.com/pgvillage-tools/orion/internal/flagutil"
 	"github.com/pgvillage-tools/orion/internal/keeper"
 	"github.com/pgvillage-tools/orion/internal/logging"
+	"github.com/pgvillage-tools/orion/internal/postgresql"
 	"github.com/pgvillage-tools/orion/internal/store"
 	"github.com/pgvillage-tools/orion/internal/util"
 	"github.com/spf13/cobra"
@@ -61,7 +63,7 @@ func init() {
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGSocketDir, "pg-socket-dir", common.PgUnixSocketDirectories,
 		"directory of the unix socket of PostgreSQL (unix_socket_directories); created when missing. Give every "+
 			"keeper on a host its own one, e.g. below its data dir")
-	CmdKeeper.PersistentFlags().StringVar(&cfg.PGBinPath, "pg-bin-path", "", "absolute path to postgresql binaries. If empty they will be searched in the current PATH")
+	CmdKeeper.PersistentFlags().StringVar(&cfg.PGBinPath, "pg-bin-path", "", "absolute path to postgresql binaries. If empty: PATH when it has all binaries, else /usr/lib/postgresql/*/bin, /usr/pgsql-*/bin or /usr/local/pgsql/bin, for the version of the data dir (a new one: the highest)")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplConnType, "pg-repl-connection-type", keeper.DefaultConnType, "postgres replication user connection type. Default is host.")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplAuthMethod, "pg-repl-auth-method", keeper.DefaultAuthMethod, "postgres replication user auth method: scram-sha-256, md5, trust, cert, ident or peer")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplLocalAuthMethod, "pg-repl-local-auth-method", "", "postgres replication user auth method. Default is same as pg-repl-auth-method.")
@@ -135,6 +137,15 @@ func runKeeper(c *cobra.Command, _ []string) {
 
 	if cfg.DataDir == "" {
 		logger.Fatal().Msg("data dir required")
+	}
+
+	if cfg.PGBinPath == "" {
+		var reason string
+		cfg.PGBinPath, reason, err = postgresql.FindBinDir(filepath.Join(cfg.DataDir, "postgres"))
+		if err != nil {
+			logger.Fatal().AnErr(logging.KeyErr, err).Msg("cannot find the PostgreSQL binaries")
+		}
+		logger.Info().Str("pg-bin-path", cfg.PGBinPath).Msg(reason)
 	}
 
 	if err = store.CheckCommonConfig(&cfg.CommonConfig); err != nil {

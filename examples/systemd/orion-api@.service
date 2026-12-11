@@ -1,0 +1,32 @@
+# The api of Orion cluster %i (REST, TLS with client certificates). Run one per cluster.
+# Install: /etc/systemd/system/orion-api@.service; settings: /etc/orion/%i/api.env
+# Start:   systemctl enable --now orion-api@<cluster>
+# Docs:    https://pgvillage-tools.github.io/orion/latest/deploy/systemd/
+[Unit]
+Description=Orion api of cluster %i
+Documentation=https://pgvillage-tools.github.io/orion/latest/deploy/systemd/
+Wants=network-online.target
+After=network-online.target etcd.service
+
+[Service]
+Type=simple
+User=orion
+Group=orion
+# /var/lib/orion/%i/api: the certificates of the api (bootstrap mode writes them here), mode 0700
+StateDirectory=orion/%i/api
+StateDirectoryMode=0700
+Environment=ORIONAPI_CLUSTER_NAME=%i
+Environment=ORIONAPI_PKI_DIR=/var/lib/orion/%i/api
+EnvironmentFile=/etc/orion/%i/api.env
+ExecStart=/usr/local/bin/orion-api
+# SIGHUP loads renewed certificates without a restart
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
