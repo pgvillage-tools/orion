@@ -29,6 +29,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/pgvillage-tools/orion/internal/consensus"
 	"github.com/pgvillage-tools/orion/internal/logging"
 	endpoints "github.com/pgvillage-tools/orion/pkg/api_endpoints"
 	"github.com/pgvillage-tools/orion/pkg/bootstrap"
@@ -121,6 +122,10 @@ type bootstrapper struct {
 	failures []time.Time
 	// usedUp is set when the cli stored an archive: the secret can't be used again
 	usedUp bool
+	// claimer holds the claim on the PKI in the store; nil when the store can't (the kubernetes backend)
+	claimer consensus.PKIClaimer
+	// storeTimeout is the deadline of the store calls of the claim
+	storeTimeout time.Duration
 }
 
 // bootstrapSession is a challenge of the api on one TLS connection

@@ -52,6 +52,9 @@ type bootstrapState struct {
 	SecretSHA256 string `json:"secretSHA256,omitempty"`
 	// Expires is when the secret expires, while bootstrapping
 	Expires time.Time `json:"expires,omitzero"`
+	// ClaimedRoot is the fingerprint of the root this api claimed the PKI for in the store (bootstrap_claim.go), from
+	// just before the claim; a new bootstrap of this api releases it
+	ClaimedRoot string `json:"claimedRoot,omitempty"`
 }
 
 // secretHash returns the hash of secret in the state
@@ -139,7 +142,16 @@ func prepareBootstrap(ctx context.Context, dir string, rebootstrap bool) (bootst
 			}
 			logger.Warn().Strs("removed", removed).Str("state", state.State).
 				Msg("--rebootstrap: removed the files of the bootstrap, starting a new one")
-			return bootstrapState{}, nil
+			// the claim of the old root is released once the api is connected to the store: keep it until then
+			// (a state without secret or expiry: the new bootstrap gets a new secret)
+			released := bootstrapState{State: stateBootstrapping, ClaimedRoot: state.ClaimedRoot}
+			if state.ClaimedRoot == "" {
+				return bootstrapState{}, nil
+			}
+			if err = writeBootstrapState(dir, released); err != nil {
+				return state, err
+			}
+			return released, nil
 		case stateConfirmed:
 			logger.Warn().Str("dir", dir).Msg("--rebootstrap: the bootstrap was confirmed, so it changes nothing: " +
 				"remove the files in the api directory yourself to bootstrap again")

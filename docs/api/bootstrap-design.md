@@ -393,6 +393,22 @@ after a restart:
   `--tls-cert-file`, `--tls-key-file` or `--tls-ca-file` it is an error.
 - The api doesn't fall back to bootstrap mode by itself.
 
+### Several apis
+
+The PKI belongs to the cluster, not to one api. So the first api that bootstraps **claims** it in the store: the key
+`<store-prefix>/<cluster>/pki/root` (by default `orion/cluster/<cluster>/pki/root`) gets the SHA-256 fingerprint of
+its root. The key is only created when it doesn't exist (an atomic create), so two apis can't both claim it.
+
+- **The claim is made at `stored`**, before the api stores its files and hands over. The api notes the fingerprint in
+  its state first (`claimedRoot`), so it knows the claim is its own.
+- **An api in bootstrap mode that finds a claim** refuses the archive (and `stored`) with `409 Conflict`: it would
+  make a second CA, which the certificates of the first one don't trust. Another api joins the PKI of the first one
+  instead (#327, in progress): the cli signs a certificate request of that api with the CA keys it has.
+- **A bootstrap that didn't finish releases its claim.** When the api starts in bootstrap mode again with a claim in
+  its state (it stopped during `stored`, or `--rebootstrap` before the cli confirmed), it removes the claim first, but
+  only when the store still has the same fingerprint.
+- **The kubernetes backend** holds no claim: there the certificates come from Secrets.
+
 ### When to bootstrap again
 
 A bootstrap creates a new CA. Every certificate the old CA issued stops working: the ones of the api and the cli, and
@@ -401,7 +417,7 @@ later those of the other components and other cli users. So a bootstrap is for a
 | Situation | What to do |
 |-----------|------------|
 | The cli never confirmed the bootstrap | `--rebootstrap` (see above). |
-| The CA is lost or compromised (passphrase forgotten, CA keys gone, a key leaked) | Remove the files of the api from its `--pki-dir`, and restart it: it starts in bootstrap mode. This needs access to the api host, which is the right bar for replacing the whole PKI. |
+| The CA is lost or compromised (passphrase forgotten, CA keys gone, a key leaked) | Remove the files of the api from its `--pki-dir`, remove the claim on the PKI from the store (`etcdctl del orion/cluster/<cluster>/pki/root`, see [Several apis](#several-apis)), and restart the api: it starts in bootstrap mode. This needs access to the api host and the store, which is the right bar for replacing the whole PKI. |
 | A certificate expires | Renew it with the cli, which has the CA keys (#325). Not a bootstrap. |
 
 An expired certificate doesn't put the api in bootstrap mode: that would let anyone who can wait for an expiry, or set
@@ -506,7 +522,8 @@ Later, each in its own PR:
 
 - [ ] Certificate management in the cli and the api (issue, renew, list), and automatic renewal.
 - [ ] Server and client certificates for PostgreSQL, etcd, RustFS and the other components.
-- [ ] Several api instances (HA), with the bootstrap state in shared storage and a lock.
+- [ ] Several api instances (HA) (#327): the claim on the PKI in the store (see [Several apis](#several-apis)); the
+  other apis join with `orion-cli bootstrap --join`, and register in the store so the cli can update all of them.
 - [ ] Kubernetes: certificates created by the cli, mounted from Secrets.
 - [ ] OIDC/OAuth authentication.
 - [ ] ML-DSA signatures, when Go and the clients support them.

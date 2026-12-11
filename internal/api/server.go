@@ -123,9 +123,18 @@ func Run(ctx context.Context, cfg Config) error {
 		h.pkiDir = dir
 	}
 	if bootstrap {
+		// the kubernetes backend can't hold a claim (its certificates come from Secrets)
+		var claimer consensus.PKIClaimer
+		if c, ok := cl.(consensus.PKIClaimer); ok {
+			claimer = c
+		}
+		if err = releaseClaim(ctx, claimer, cfg.StoreTimeout, state.ClaimedRoot); err != nil {
+			return err
+		}
 		if h.bootstrap, err = newBootstrapperFromConfig(ctx, cfg, dir, state); err != nil {
 			return err
 		}
+		h.bootstrap.claimer, h.bootstrap.storeTimeout = claimer, cfg.StoreTimeout
 	}
 	return run(ctx, cfg, files, bootstrap, h, metrics)
 }
