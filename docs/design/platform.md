@@ -24,8 +24,8 @@ date: 2026-12-11
 - Hard procedures become a change of the topology: a major upgrade with minimal downtime, moving traffic to another
   datacenter, a bouncer that follows the primary.
 - On every machine runs **one binary and one service**, `orion`. It starts everything else (etcd, the api, keepers,
-  sentinels, proxies) as **child processes**, each as its own user. The parent runs as root and does nothing but
-  start those children.
+  sentinels, proxies) as **child processes**, each as its own user. The parent runs as root, listens on no port, and
+  only starts what it reads from etcd, checked against a fixed list.
 - You install the packages on the machines, start `orion`, and bootstrap everything else through the api.
 
 ## The goal
@@ -68,16 +68,14 @@ fails. All setups that people build by hand today should be expressible as a top
 flowchart TB
     subgraph node["Every node: one service, orion"]
         sup["orion (root)<br/>supervisor"]
-        agent["agent (orion)"]
         api["api (orion)"]
         etcd["etcd (etcd)"]
         k["keeper c1 (postgres)"]
         s["sentinel c1 (orion)"]
         p["proxy (orion)"]
-        sup --> agent & api & etcd & k & s & p
-        agent -. "start / stop" .-> sup
+        sup --> api & etcd & k & s & p
     end
-    agent <--> etcd
+    sup -- "reads what runs on its node" --> etcd
     api <--> etcd
     ctrl["controller<br/>(in the api, one leader)"] <--> etcd
 ```
@@ -86,22 +84,21 @@ flowchart TB
 
 The `orion` process that systemd starts. It is the only part that runs as root, so it does as little as possible:
 
-- It starts, watches and restarts its children, each **as its own user**: etcd as `etcd`, keepers as `postgres`, the
-  api, the agent, sentinels and proxies as `orion`.
+- It reads from etcd which instances should run on its node, and starts, watches and restarts them, each **as its
+  own user**: etcd as `etcd`, keepers as `postgres`, the api, sentinels and proxies as `orion`.
+- It checks every instance against a **fixed list**: which components exist, as which user each runs, below which
+  directories its data may live, and rules like "never initialize over an existing data directory" and "never delete
+  data". Whatever is in etcd, it can't make root run anything else.
 - It does what needs root: creating the directories of a child with the right owner (data directories,
   `/run/postgresql`), and setting its limits: I/O priority (etcd, see
   [etcd next to PostgreSQL](../deploy/store.md#etcd-next-to-postgresql)), memory and CPU (cgroups), OOM score.
-- It has **no network and no etcd**. It takes orders only from the agent, over a local socket, from a fixed list: which
-  components exist, as which user each runs, below which directories its data may live. A compromised agent can ask
-  "start keeper X"; it can't make the supervisor run anything else as root.
-
-This is privilege separation, as in OpenSSH and Postfix.
-
-### The agent (one per node)
-
-Unprivileged. It registers its node (locality, capacity), watches etcd for the instances assigned to its node, and
-asks the supervisor to start and stop them. It chooses what only the node knows: a free port, the directories on the
-right disk. Before it stops a keeper that runs the primary, it switches over first.
+- It listens on no port. It connects to etcd as a client, with a certificate of its own.
+- It registers its node (locality, capacity), chooses what only the node knows (a free port, the directories on the
+  right disk), and before it stops a keeper that runs the primary, it asks for a switchover first.
+- It watches the certificate files of its children, and has a child reload them when they change (PostgreSQL needs
+  a reload for a renewed server certificate), or restarts it when it can't reload.
+- It sets up etcd at the bootstrap, from files the api writes (see [Bootstrap](#bootstrap)), and once etcd runs, it
+  ignores those files.
 
 ### The api (on every node)
 
@@ -120,6 +117,13 @@ major upgrade. An operation keeps its progress in etcd, so a new leader continue
 A child process like the others, not part of the `orion` process: its I/O priority and limits only work per process,
 and a pause or crash of another part must not stall it. The first node starts a one-member etcd; the next nodes join
 as learners and become voters by failure domain (#474).
+
+### Why no agent between root and etcd
+
+An unprivileged agent that reads etcd and passes orders to root (privilege separation, as in OpenSSH) adds little
+here: the protection is root's fixed list, not who passes the orders on. Whoever can write to etcd could pass any
+order through an agent too, and Go's memory safety makes an exploit of the etcd client in root far less likely than
+the C bugs that OpenSSH guards against.
 
 ### Why child processes, and not goroutines
 
@@ -140,13 +144,32 @@ It is still one binary and one service: the children are the same `orion` binary
 
 ### Bootstrap
 
-1. Install the packages (PostgreSQL, `orion`) on the machines, and start the `orion` service on all of them.
-2. The supervisor starts the agent and the api. Without certificates, the api starts in
-   [bootstrap mode](../api/bootstrap-design.md).
-3. `orion-cli bootstrap` against the first node: the PKI, and a one-member etcd.
-4. `orion-cli bootstrap --join` against every other node (#327): each gets its certificates (the cli signs its
-   requests) and joins etcd.
-5. From then on, everything goes through the api: define a topology, and the nodes start what it needs.
+Before the bootstrap there is no etcd for root to read. So the bootstrap goes through files: the api writes them,
+root reads them once, and sets up etcd.
+
+**The first node**
+
+1. Install the packages (PostgreSQL, `orion`) on the machines, and start the `orion` service on all of them. Without
+   etcd, root only starts the api, which starts in [bootstrap mode](../api/bootstrap-design.md).
+2. `orion-cli bootstrap` against the first node. Besides the certificates of the api, the cli signs the certificates
+   of the node's etcd member and of root's etcd client, and a **member statement**: a small JSON file saying "start a
+   new etcd cluster", with the cluster ID and this member's name and addresses, signed by the cli.
+3. The api writes the certificates and, last, the member statement into the node's bootstrap directory.
+4. Root sees the member statement, checks it (see [Threat model](#threat-model)), sets up etcd's directories and
+   starts etcd. From then on it reads from etcd what should run on its node.
+5. The api waits until etcd is healthy, and claims the PKI in it (#327).
+
+**Every next node**
+
+1. Root starts the api in bootstrap mode, as on the first node.
+2. `orion-cli bootstrap --join` against the new node (#327). The cli adds the node to etcd as a learner, through an
+   api that already runs, and signs the node's certificates and a member statement saying "join", with the cluster
+   ID and the list of members.
+3. The api writes them; root checks them, checks the members it should join, and starts etcd, which joins.
+4. The controller promotes the learner to a voter by failure domain (#474).
+
+After that, everything goes through the api: define a topology, the controller writes which instances run on which
+node, and root on each node starts them.
 
 ### Changing a topology
 
@@ -155,14 +178,35 @@ proxy on another node) are placed and started. Changes that need steps in order 
 to another datacenter) become an **operation**: a list of steps with their state in etcd, which you can follow
 through the api, and which continues after a failover of the controller.
 
+## Threat model
+
+The api is the part that is exposed the most. What a compromised api can and can't do:
+
+- **It can't make root set up a wrong etcd.** Root only accepts a member statement and etcd certificates that are
+  signed by the cli and chain to the **pinned root**: the root CA certificate root saved at the first bootstrap (or
+  that was put there beforehand, e.g. by Ansible), in a file only root can write. The api has no CA keys, so it can't
+  sign a statement saying "start a new cluster" on a node that should join (two etcd clusters, two views of what
+  should be there), or "join these members" pointing at an etcd of the attacker.
+- **Before it joins, root checks the members**: their server certificates must chain to the pinned root, and the
+  cluster ID must be the one in the statement.
+- **Root uses the bootstrap files only once.** Once etcd runs, root ignores them: whatever the api writes there has no
+  effect. Changing the etcd membership of a node after that takes an operator on the host.
+- **It can't touch the data directly**: etcd's data directory belongs to `etcd`, PostgreSQL's to `postgres`, both mode
+  `0700`; the api runs as `orion`.
+- **It can misuse the permissions the api has**: it can write desired state to etcd, so it can disturb the clusters.
+  Every part can misuse its own permissions once it is compromised. Root's fixed list limits that: no commands as
+  root, no initialization over existing data, no deleting data.
+- **Later: only the real part can use its client certificate.** Each part's key readable only by its user, short-lived
+  certificates, and possibly keys bound to the hardware (TPM), so a stolen key is of little use elsewhere.
+
 ## Kubernetes
 
 Kubernetes (v3) already has nodes, placement and a supervisor (the kubelet). There, an operator maps the same
-topology onto Kubernetes resources, instead of the supervisor and the agent. The topology api is the same in both.
+topology onto Kubernetes resources, instead of the supervisor. The topology api is the same in both.
 
 ## What stays from the MVP
 
-- The keeper, the sentinel and the proxy keep working as they do: the agent starts them with the settings it chose.
+- The keeper, the sentinel and the proxy keep working as they do: root starts them with the settings it chose.
 - The MVP setup (separate services, external etcd, see [Orion with systemd](../deploy/systemd.md)) stays supported, for
   people who want to run the parts themselves.
 
@@ -171,17 +215,18 @@ topology onto Kubernetes resources, instead of the supervisor and the agent. The
 | Phase | What | Issues |
 |-------|------|--------|
 | **MVP** | Stolon-like setup with the api, TLS, docs, systemd and compose. | milestone MVP |
-| **v1a: the platform** | The `orion` binary and service: supervisor, agent, embedded etcd, bootstrap and join through the api, nodes with locality and capacity. | #342 #343 #344 #345 #346 #348 #349 #376 #474 |
+| **v1a: the platform** | The `orion` binary and service: the root supervisor, embedded etcd, bootstrap and join through the api (signed member statements), nodes with locality and capacity. | #342 #343 #344 #345 #346 #348 #349 #376 #474 |
 | **v1b: topologies** | The topology api, the controller and placement: replicated clusters, standby clusters, proxy services that can move. | #350 #351 #352 #353 #354 #355 |
 | **v1c: operations** | Logical links between replicated clusters, the major-upgrade operation, moving traffic between datacenters. | to be created |
 
 ## Open questions
 
-- **The protocol between the agent and the supervisor**: the exact list of commands, and how the supervisor checks
-  them.
+- **The fixed list of root**: the components, users and directories, and the rules it enforces; the format of the
+  member statement.
 - **When the supervisor stops or crashes**: children that keep running and are taken over by the next supervisor
   (PostgreSQL keeps running), or a stop of everything with a switchover first.
 - **The topology api**: its resources and how much of a change is declarative versus an explicit operation (moving
   traffic is a decision, not only a difference).
 - **Placement**: the rules (spread over failure domains, capacity, keeping instances where they are) and what happens
   when a node is gone.
+- **Client certificates that only the real part can use** (see [Threat model](#threat-model)).
