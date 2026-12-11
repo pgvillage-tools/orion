@@ -6,6 +6,7 @@ Each directory is a Ginkgo suite. Unit tests live next to the code, not here.
 |-------|----------------|---------|-------------|
 | `system` | What orion does, whatever the store: the api and its probes, failover, replication, proxy fencing, sync replication | containers (podman or docker) with etcd as the store | `make e2e-test` |
 | `cli` | The path of a user: bootstrap and manage a cluster with only `orion-cli` | containers, etcd | `make e2e-test` |
+| `compose` | The compose example (`examples/compose`) with the images of this build: up, bootstrap, init, a query through the proxy, a spec change, a failover | docker compose (or `podman compose` with `CONTAINER_TOOL=podman`) | `make e2e-test E2E_SUITES=compose` |
 | `k8s` | The kubernetes store backend: orion as pods on kind, the Lease election, pod annotations | kind | `make k8s-e2e-test` |
 
 `helpers` holds what the container suites share (`Cluster`, the containers, Postgres helpers).

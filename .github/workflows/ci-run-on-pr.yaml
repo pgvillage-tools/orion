@@ -63,6 +63,8 @@ jobs:
               - 'Makefile'
             e2e_tests:
               - 'tests/**'
+              # tested by the compose suite
+              - 'examples/compose/**'
             shell:
               - '**/*.sh'
             workflows:
@@ -436,6 +438,10 @@ jobs:
           - 3/3
         include:
           - suite: cli
+            pgversion: '18'
+            shard: ''
+          # the compose example (examples/compose) with the images of this run
+          - suite: compose
             pgversion: '18'
             shard: ''
     steps:
