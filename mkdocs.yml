@@ -84,6 +84,8 @@ nav:
   - Home: index.md
   - Architecture: architecture.md
   - FAQ: faq.md
+  - Design:
+      - Orion platform: design/platform.md
   - API:
       - Certificates: api/certificates.md
       - Bootstrap design: api/bootstrap-design.md
