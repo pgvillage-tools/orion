@@ -1,0 +1,37 @@
+# The keeper of Orion cluster %i: it runs PostgreSQL. One per host and cluster.
+# Install: /etc/systemd/system/orion-keeper@.service; settings: /etc/orion/%i/keeper.env
+# Start:   systemctl enable --now orion-keeper@<cluster>
+# Docs:    https://pgvillage-tools.github.io/orion/latest/deploy/systemd/
+[Unit]
+Description=Orion keeper (PostgreSQL) of cluster %i
+Documentation=https://pgvillage-tools.github.io/orion/latest/deploy/systemd/
+Wants=network-online.target
+# etcd.service only orders the start when etcd runs on this host too
+After=network-online.target etcd.service
+
+[Service]
+Type=simple
+# the keeper runs PostgreSQL, which refuses to run as root
+User=postgres
+Group=postgres
+# /var/lib/orion/%i/keeper, owned by postgres, mode 0700; its parents stay root-owned 0755
+StateDirectory=orion/%i/keeper
+StateDirectoryMode=0700
+Environment=ORIONKEEPER_CLUSTER_NAME=%i
+Environment=ORIONKEEPER_DATA_DIR=/var/lib/orion/%i/keeper
+# the settings of this keeper; they win over the lines above
+EnvironmentFile=/etc/orion/%i/keeper.env
+ExecStart=/usr/local/bin/orion-keeper
+# SIGTERM to the keeper only: it stops PostgreSQL itself (fast shutdown). Whatever still runs after
+# TimeoutStopSec gets SIGKILL.
+KillMode=mixed
+TimeoutStopSec=120
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+# no PrivateTmp: PostgreSQL puts its unix socket in /tmp
+
+[Install]
+WantedBy=multi-user.target

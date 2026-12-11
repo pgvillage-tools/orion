@@ -91,6 +91,7 @@ nav:
   - Deploy:
       - Getting started: deploy/getting-started.md
       - Docker compose: deploy/compose.md
+      - systemd: deploy/systemd.md
       - Installation: deploy/install.md
       - Kubernetes: deploy/k8s.md
       - Deployment layouts: deploy/layouts.md

@@ -9,7 +9,8 @@ date: 2026-11-29
 # Deployment layouts
 
 This page shows how to place the components on two or more hosts (bare metal or VMs). On Kubernetes, see
-[Kubernetes](k8s.md); to try Orion on one host, see [Getting started](getting-started.md).
+[Kubernetes](k8s.md); to try Orion on one host, see [Getting started](getting-started.md). For the services on
+these hosts, see [Orion with systemd](systemd.md).
 
 ## The store goes elsewhere
 

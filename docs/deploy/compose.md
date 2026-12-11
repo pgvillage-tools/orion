@@ -14,7 +14,7 @@ one command: etcd, two sentinels, three keepers, a proxy and the api, from the r
 certificates from the api, and `orion-cli` as a service, so you don't need it on your machine.
 
 It is a test setup: the passwords are in a file next to the compose file, and the api and PostgreSQL only listen on
-`127.0.0.1`. For a real deployment, see [Installation](install.md) and [Orion on Kubernetes](k8s.md).
+`127.0.0.1`. For a real deployment, see [Orion with systemd](systemd.md) and [Orion on Kubernetes](k8s.md).
 
 ## What you need
 

@@ -29,6 +29,8 @@ tar -xzf orion_v${version}_linux_amd64.tar.gz
 host: install PostgreSQL on the hosts of the keepers, and point `--pg-bin-path` to its `bin` directory (else the keeper
 looks for them in `PATH`).
 
+To run the components as services, see [Orion with systemd](systemd.md).
+
 ## Container images
 
 Every release also publishes container images on ghcr.io:
