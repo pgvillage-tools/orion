@@ -15,6 +15,7 @@
 package api
 
 import (
+	"context"
 	"crypto/hpke"
 	"encoding/json"
 	"fmt"
@@ -59,8 +60,8 @@ func detectedSANs(baseURL string) []string {
 
 // archive generates the certificates and the private keys on the proven TLS connection with keying material ekm,
 // and returns the archive: the private keys encrypted to pub. The session keeps them until the cli stored them.
-func (b *bootstrapper) archive(ekm []byte, pub hpke.PublicKey, sans []string, subject pki.SubjectOptions) (
-	endpoints.BootstrapArchive, *bootstrapError) {
+func (b *bootstrapper) archive(ctx context.Context, ekm []byte, pub hpke.PublicKey, sans []string,
+	subject pki.SubjectOptions) (endpoints.BootstrapArchive, *bootstrapError) {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
 	now := b.now()
@@ -70,6 +71,10 @@ func (b *bootstrapper) archive(ekm []byte, pub hpke.PublicKey, sans []string, su
 	}
 	session, err := b.provenSession(ekm)
 	if err != nil {
+		return endpoints.BootstrapArchive{}, err
+	}
+	// another api bootstrapped the PKI already: no second CA
+	if err = b.checkUnclaimed(ctx); err != nil {
 		return endpoints.BootstrapArchive{}, err
 	}
 	// a new archive (with a new CA) every time: until the cli stored one, nothing trusts it
@@ -103,7 +108,7 @@ func (b *bootstrapper) provenSession(ekm []byte) (*bootstrapSession, *bootstrapE
 
 // stored stores the files of the api and the archive of the TLS connection with keying material ekm in the api
 // directory, after the cli stored the archive: the secret is used up then
-func (b *bootstrapper) stored(ekm []byte) *bootstrapError {
+func (b *bootstrapper) stored(ctx context.Context, ekm []byte) *bootstrapError {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
 	now := b.now()
@@ -119,6 +124,13 @@ func (b *bootstrapper) stored(ekm []byte) *bootstrapError {
 		return &bootstrapError{status: http.StatusConflict,
 			detail: "no archive on this connection: post to " + string(endpoints.BootstrapArchiveEndPoint) + " first"}
 	}
+	var claimed string
+	if b.claimer != nil {
+		claimed = rootFingerprint(session.chain.Root.Cert.X509())
+		if bErr = b.claim(ctx, claimed); bErr != nil {
+			return bErr
+		}
+	}
 	data, err := json.Marshal(session.archive)
 	if err == nil {
 		// the archive first: when it is there, the api files are from it
@@ -129,7 +141,7 @@ func (b *bootstrapper) stored(ekm []byte) *bootstrapError {
 	}
 	if err == nil {
 		// the secret is used up: it isn't stored anymore
-		err = writeBootstrapState(b.dir, bootstrapState{State: stateHandedOver})
+		err = writeBootstrapState(b.dir, bootstrapState{State: stateHandedOver, ClaimedRoot: claimed})
 	}
 	if err != nil {
 		return &bootstrapError{status: http.StatusInternalServerError,
@@ -175,7 +187,7 @@ func (h *Handlers) BootstrapArchiveHandler(w http.ResponseWriter, r *http.Reques
 		endpoints.WriteProblem(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	archive, bErr := h.bootstrap.archive(ekm, pub, req.SANs, subject)
+	archive, bErr := h.bootstrap.archive(ctx, ekm, pub, req.SANs, subject)
 	if bErr != nil {
 		logger.Warn().Str("client", r.RemoteAddr).Str("reason", bErr.detail).Msg("refused a bootstrap archive")
 		writeBootstrapError(w, bErr)
@@ -195,7 +207,7 @@ func (h *Handlers) BootstrapStoredHandler(w http.ResponseWriter, r *http.Request
 		endpoints.WriteProblem(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if bErr := h.bootstrap.stored(ekm); bErr != nil {
+	if bErr := h.bootstrap.stored(ctx, ekm); bErr != nil {
 		logger.Warn().Str("client", r.RemoteAddr).Str("reason", bErr.detail).Msg("refused a bootstrap stored")
 		writeBootstrapError(w, bErr)
 		return

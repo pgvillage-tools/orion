@@ -90,6 +90,15 @@ var _ = Describe("the bootstrap state", func() {
 			Entry("handed over", stateHandedOver),
 		)
 
+		It("with --rebootstrap keeps the root this api claimed, so it is released", func(ctx SpecContext) {
+			write(allFiles...)
+			Expect(writeBootstrapState(dir, bootstrapState{State: stateHandedOver, ClaimedRoot: "aa"})).To(Succeed())
+			want := bootstrapState{State: stateBootstrapping, ClaimedRoot: "aa"}
+			Expect(prepareBootstrap(ctx, dir, true)).To(Equal(want))
+			Expect(exist(apiFiles...)).To(BeEmpty())
+			Expect(readBootstrapState(dir)).To(Equal(want), "kept until the claim is released")
+		})
+
 		It("with --rebootstrap changes nothing after a confirmed bootstrap", func(ctx SpecContext) {
 			write(apiFiles...)
 			Expect(writeBootstrapState(dir, bootstrapState{State: stateConfirmed})).To(Succeed())
