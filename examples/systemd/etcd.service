@@ -21,6 +21,10 @@ ExecStart=/usr/local/bin/etcd
 Restart=on-failure
 RestartSec=5s
 LimitNOFILE=65536
+# etcd waits for the disk (fsync) at every write: before PostgreSQL on a shared disk. Only works with an I/O scheduler
+# that honors priorities (bfq, mq-deadline). See https://etcd.io/docs/latest/tuning/
+IOSchedulingClass=best-effort
+IOSchedulingPriority=0
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
