@@ -53,13 +53,36 @@ orion-sentinel --cluster-name orion1 --store-backend etcdv3 \
 
 - **Run at least three etcd members.** etcd needs a majority of its members to work: three members survive the loss
   of one, five the loss of two.
-- **Run etcd outside the PostgreSQL nodes**, or at least on other disks: the disk I/O of PostgreSQL must not slow
-  down etcd.
+- **etcd can run on the PostgreSQL hosts**, preferably on a disk of its own: see
+  [etcd next to PostgreSQL](#etcd-next-to-postgresql).
 - **The endpoints are a starting point.** The components connect to the endpoints, then use the client urls that the
   etcd members advertise (`--advertise-client-urls` of etcd). Every component must be able to reach those urls, and
   with TLS, the names in them must be on the certificates of etcd.
 - **Enable auto-compaction in etcd.** Orion doesn't compact etcd, see
   [etcd compaction](../architecture.md#etcd-compaction).
+
+### etcd next to PostgreSQL
+
+etcd writes every change to its log and waits for the disk (fsync) before it answers. Other I/O on the same disk
+makes those waits longer; when they get long enough, etcd misses heartbeats, elects a new leader, and requests time
+out for a moment. Then the sentinel and the keepers can't reach the store, and at worst the proxies close their
+connections after `proxyTimeout` (see [When the store is down](#when-the-store-is-down)). With fast SSDs and a normal
+load this is rare; the risk is shared, slow or saturated storage (spinning disks, thin network storage), and the
+write peaks of PostgreSQL: checkpoints, bulk loads, a big `VACUUM`. See etcd's
+[tuning](https://etcd.io/docs/latest/tuning/) and [hardware](https://etcd.io/docs/latest/op-guide/hardware/) guides.
+
+- **etcd on the database hosts is fine.** Separate etcd hosts are a choice for failure domains (see
+  [Layouts](layouts.md#where-the-store-runs)), not for performance.
+- **Give etcd a disk or volume of its own** for its data directory (`--data-dir`), or at least for its log
+  (`--wal-dir`): that removes the problem. A separate host adds nothing for the I/O.
+- **Otherwise, or as well: a higher I/O priority for etcd**, as etcd's tuning guide suggests: `IOSchedulingClass=` and
+  `IOSchedulingPriority=` in its unit (the [example unit](systemd.md) has them), or `ionice`. This only works with an
+  I/O scheduler that honors priorities (`bfq`, `mq-deadline`); with `none` (the default for NVMe disks) it does
+  nothing, but there the disk is rarely the problem.
+- **Watch etcd's disk latency**, in its metrics (`/metrics` on the client port):
+  `etcd_disk_wal_fsync_duration_seconds` (the 99th percentile should stay below about 10 ms),
+  `etcd_disk_backend_commit_duration_seconds` (below about 25 ms), and `etcd_server_leader_changes_seen_total`
+  (leader changes without a reason, like a restart, point at slow disks or a slow network).
 
 ### TLS and client certificates
 

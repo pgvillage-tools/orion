@@ -38,7 +38,17 @@ domain (a server, an enclosure, a datacenter): when one domain is lost, the othe
 - **Two datacenters, without a third location:** the datacenter with two of the three etcd members keeps the cluster
   running. When that datacenter is lost, the cluster stops, and you fail over by hand.
 
-etcd can run on the database hosts, but its own hosts are better: the disk I/O of PostgreSQL slows etcd down.
+etcd can run on the database hosts. Give it a disk of its own there if you can: set `ETCD_DATA_DIR` (or only
+`ETCD_WAL_DIR`) in `/etc/orion/etcd.env` to a directory on that disk, owned by `etcd`, mode `0700`, and let the unit
+write there (it has `ProtectSystem=strict`) with a drop-in, `systemctl edit etcd`:
+
+```ini
+[Service]
+ReadWritePaths=/srv/etcd
+```
+
+The example unit also gives etcd a higher I/O priority. See
+[etcd next to PostgreSQL](store.md#etcd-next-to-postgresql).
 
 ### The network
 

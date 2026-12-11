@@ -12,13 +12,16 @@ This page shows how to place the components on two or more hosts (bare metal or 
 [Kubernetes](k8s.md); to try Orion on one host, see [Getting started](getting-started.md). For the services on
 these hosts, see [Orion with systemd](systemd.md).
 
-## The store goes elsewhere
+## Where the store runs
 
-Run the store (etcd) on hosts other than the ones running PostgreSQL:
+The store (etcd) can run on the PostgreSQL hosts or on hosts of its own:
 
-- etcd needs a majority of its members, so at least three hosts to survive the loss of one.
-- The disk I/O of PostgreSQL shouldn't slow down etcd.
-- Several Orion clusters can share one store (see [The store](store.md#several-clusters-in-one-store)).
+- etcd needs a majority of its members, so at least three members to survive the loss of one, each in its own failure
+  domain. With two PostgreSQL hosts, the third member needs a host of its own anyway.
+- On the PostgreSQL hosts, give etcd a disk of its own, or at least a higher I/O priority: see
+  [etcd next to PostgreSQL](store.md#etcd-next-to-postgresql).
+- Hosts of its own make sense when several Orion clusters share one store (see
+  [The store](store.md#several-clusters-in-one-store)).
 
 ## One keeper, sentinel and proxy per host
 
