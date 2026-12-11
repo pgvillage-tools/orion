@@ -13,8 +13,11 @@ one command: etcd, two sentinels, three keepers, a proxy and the api, from the r
 [Getting started](getting-started.md) as a compose file, with the api in bootstrap mode, so the cli gets its
 certificates from the api, and `orion-cli` as a service, so you don't need it on your machine.
 
+CI runs this example with the images of every change (the `compose` suite in `tests/`), with the commands of this
+page.
+
 It is a test setup: the passwords are in a file next to the compose file, and the api and PostgreSQL only listen on
-`127.0.0.1`. For a real deployment, see [Installation](install.md) and [Orion on Kubernetes](k8s.md).
+`127.0.0.1`. For a real deployment, see [Orion with systemd](systemd.md) and [Orion on Kubernetes](k8s.md).
 
 ## What you need
 
@@ -127,8 +130,11 @@ first bootstrap.
 ```bash
 docker compose down        # stops the cluster; the data, the certificates and the cluster stay in the volumes
 docker compose up -d       # starts it again: no new bootstrap or init
-docker compose down -v     # removes the volumes too: the data, the certificates and the cli files
+docker compose --profile cli down -v   # removes the volumes too: the data, the certificates and the cli files
 ```
+
+`--profile cli` is needed for the volume of the cli (its certificate and the CA keys): without it, `down -v` keeps that
+volume, and the next `bootstrap` refuses to overwrite its files.
 
 After `down -v`, start again from [Start the cluster](#start-the-cluster): the api is in bootstrap mode again, with a
 new CA.

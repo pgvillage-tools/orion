@@ -1,0 +1,26 @@
+# The sentinel of Orion cluster %i: it elects the primary. Run one on two or more hosts.
+# Install: /etc/systemd/system/orion-sentinel@.service; settings: /etc/orion/%i/sentinel.env
+# Start:   systemctl enable --now orion-sentinel@<cluster>
+# Docs:    https://pgvillage-tools.github.io/orion/latest/deploy/systemd/
+[Unit]
+Description=Orion sentinel of cluster %i
+Documentation=https://pgvillage-tools.github.io/orion/latest/deploy/systemd/
+Wants=network-online.target
+After=network-online.target etcd.service
+
+[Service]
+Type=simple
+User=orion
+Group=orion
+Environment=ORIONSENTINEL_CLUSTER_NAME=%i
+EnvironmentFile=/etc/orion/%i/sentinel.env
+ExecStart=/usr/local/bin/orion-sentinel
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

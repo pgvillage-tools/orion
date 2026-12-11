@@ -1,0 +1,30 @@
+# etcd, the store of Orion, from the etcd release tarball (a distribution package brings its own unit).
+# Install: /etc/systemd/system/etcd.service; settings: /etc/orion/etcd.env
+# Start:   systemctl enable --now etcd
+# Docs:    https://pgvillage-tools.github.io/orion/latest/deploy/systemd/
+[Unit]
+Description=etcd (store of Orion)
+Documentation=https://etcd.io/docs/
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+# etcd tells systemd when it is ready to serve, so the Orion units start after that
+Type=notify
+User=etcd
+Group=etcd
+StateDirectory=etcd
+StateDirectoryMode=0700
+Environment=ETCD_DATA_DIR=/var/lib/etcd
+EnvironmentFile=/etc/orion/etcd.env
+ExecStart=/usr/local/bin/etcd
+Restart=on-failure
+RestartSec=5s
+LimitNOFILE=65536
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
