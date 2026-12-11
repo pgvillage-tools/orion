@@ -18,8 +18,8 @@ date: 2026-12-11
 
 - Orion becomes a **PostgreSQL cluster manager**: a set of machines (three VMs, ten physical servers, or a rack sold
   as an appliance) that together run whatever PostgreSQL setups you define.
-- You define a **topology** through the api: replicated clusters (physical streaming replication), logical replication
-  between them, bouncers and proxies. Orion creates it on the machines, keeps it alive, and changes it when you change
+- You define a **topology** through the api: replicasets (physical streaming replication), streams between them
+  (a standby cluster, logical replication, ...), and proxies or bouncers in front of them. Orion creates it on the machines, keeps it alive, and changes it when you change
   the topology.
 - Hard procedures become a change of the topology: a major upgrade with minimal downtime, moving traffic to another
   datacenter, a bouncer that follows the primary.
@@ -30,7 +30,7 @@ date: 2026-12-11
 
 ## The goal
 
-Today an Orion cluster is one replicated cluster, set up by hand: you start etcd, the api, and a keeper, sentinel and
+Today an Orion cluster is one replicaset, set up by hand: you start etcd, the api, and a keeper, sentinel and
 proxy per host. That is the MVP, and it stays a supported way to run Orion.
 
 The goal is to manage machines instead of processes. The machines share one view of *what should be there*, in etcd.
@@ -40,27 +40,54 @@ through the api, the machines change what they run.
 Some examples of what that makes possible:
 
 - **Create a topology**, and the machines start the processes it needs, until everything runs as defined.
-- **A major upgrade with minimal impact**: add a second replicated cluster on the new major version to the topology,
-  fed from the first one by logical replication. Once it has caught up, move the traffic to it, and remove the old
-  cluster from the topology.
-- **Several datacenters**: replicated clusters in each datacenter, linked by logical replication (eventually
-  consistent), with the traffic going to the datacenter that has the primary.
+- **A major upgrade with minimal impact**: add a second replicaset on the new major version to the topology, fed
+  from the first one by a logical stream. Once it has caught up, move the traffic to it, and remove the old replicaset
+  from the topology.
+- **Several datacenters**: replicasets in each datacenter, linked by logical streams (eventually consistent), with the traffic going to the datacenter that has the primary.
 - **Bouncers and proxies** as part of the topology, or not, following the primary in the primary datacenter.
 
 The topology is the abstraction that hides how each of these is done: the steps, their order, and what to do when one
 fails. All setups that people build by hand today should be expressible as a topology.
 
-## Concepts
+## Resources
 
-| Concept | What it is |
-|---------|------------|
-| **Machine cluster** | The machines that run one Orion: one etcd, one api (on every machine), one view of what should be there. |
-| **Node** | A machine in the machine cluster, with its locality (region, datacenter, room, rack, ...) and capacity (CPU, memory, disks). |
-| **Topology** | What should run: replicated clusters, the logical replication between them, and the services in front of them. Defined through the api, stored in etcd. |
-| **Replicated cluster** | A primary with its standbys (physical streaming replication): what an Orion cluster is today, with its keepers and sentinels. |
-| **Logical link** | Logical replication from one replicated cluster to another (publications and subscriptions), e.g. for a major upgrade or between datacenters. |
-| **Proxy service** | A proxy or bouncer that clients connect to, pointed at a replicated cluster, and movable to another one. |
-| **Instance** | One process the topology needs on one node: a keeper, a sentinel, a proxy. Orion chooses its node, port and directories. |
+The resources come from an earlier design of a v2 api (`api/v2` on the branch `feature/v2_api`):
+
+```text
+Cluster          the servers that run one Orion, reachable through its apis
+├─ APIs          the api instances of the cluster
+├─ Nodes         the servers: hardware, VMs or pods
+├─ Stores        the consensus stores (etcd) that hold the state of the cluster
+└─ Topologies
+   └─ Topology       a logical unit of PostgreSQL instances
+      ├─ Replicasets     physical replication: a primary and its standbys
+      │  ├─ Keepers        one PostgreSQL instance each
+      │  └─ Sentinels      decide on a new primary
+      ├─ Streams         replication between two replicasets
+      └─ Proxies         where clients connect: the primary of the primary replicaset
+```
+
+| Resource | What it is |
+|----------|------------|
+| **Cluster** | The servers that run one Orion, with one view of what should be there. Every node runs the api. Not the same as the cluster of the v1 api, which is one replicaset (see below). |
+| **API** | An api instance of the cluster, on every node. |
+| **Node** | A server in the cluster (hardware, a VM or a pod), with its locality (region, datacenter, room, rack, ...) and capacity (CPU, memory, disks). |
+| **Store** | A consensus store (etcd) that holds the state of the cluster. One to start with; the list leaves room for more. |
+| **Topology** | What should run: replicasets, the streams between them, and the proxies in front of them. Defined through the api, stored in etcd. |
+| **Replicaset** | A primary with its standbys (physical streaming replication), with its keepers and sentinels: what an Orion cluster is today. Which instance is primary isn't fixed: it changes with a failover or switchover. |
+| **Keeper** | One PostgreSQL instance of a replicaset, with the keeper that manages it. |
+| **Sentinel** | Watches a replicaset and decides on a new primary when the primary fails or is demoted. |
+| **Stream** | Replication from one replicaset (the source) to another (the destination), of a type: **physical** (a standby cluster), **logical** (publications and subscriptions, e.g. for a major upgrade or between datacenters), **BDR** (bidirectional), or **Kafka** (out of PostgreSQL). |
+| **Proxy** | Where clients connect: a proxy or bouncer that points at the primary of the primary replicaset of its topology, and moves along when that changes. |
+
+Every keeper, sentinel and proxy is an **instance**: one process on one node. Orion chooses its node, port and
+directories.
+
+**Names in the v1 and v2 api.** In the v1 api (`/v1/cluster`), a cluster is one replicaset. The v2 api uses the names
+above, where the cluster is all servers. The v1 api stays as it is, for the MVP setup.
+
+The tree above is what the api shows (the status of each resource). The resources you create and change (their spec)
+are designed together with the topology api (v1b).
 
 ## Components
 
@@ -216,8 +243,8 @@ topology onto Kubernetes resources, instead of the supervisor. The topology api 
 |-------|------|--------|
 | **MVP** | Stolon-like setup with the api, TLS, docs, systemd and compose. | milestone MVP |
 | **v1a: the platform** | The `orion` binary and service: the root supervisor, embedded etcd, bootstrap and join through the api (signed member statements), nodes with locality and capacity. | #342 #343 #344 #345 #346 #348 #349 #376 #474 |
-| **v1b: topologies** | The topology api, the controller and placement: replicated clusters, standby clusters, proxy services that can move. | #350 #351 #352 #353 #354 #355 |
-| **v1c: operations** | Logical links between replicated clusters, the major-upgrade operation, moving traffic between datacenters. | to be created |
+| **v1b: topologies** | The topology api, the controller and placement: replicasets, physical streams (standby clusters), proxies that move along. | #350 #351 #352 #353 #354 #355 |
+| **v1c: operations** | Logical streams between replicasets (later BDR and Kafka), the major-upgrade operation, moving traffic between datacenters. | to be created |
 
 ## Open questions
 
