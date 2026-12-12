@@ -47,6 +47,8 @@ const (
 	SentinelEndPoint EndPoint = "cluster/sentinels/{uid}"
 	// KeepersEndPoint is the list of keepers, sorted on uid
 	KeepersEndPoint EndPoint = "cluster/keepers"
+	// APIsEndPoint lists the apis of the cluster (GET): where they are, and the certificates they serve with
+	APIsEndPoint EndPoint = "apis"
 )
 
 // The endpoints of the api port in bootstrap mode (see docs/api/bootstrap-design.md, "The bootstrap protocol"). They

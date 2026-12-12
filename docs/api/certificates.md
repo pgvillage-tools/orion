@@ -126,6 +126,7 @@ openssl pkey -in ~/.orion/cli/ca/root.key -noout -text
 | `--bootstrap-secret-file` | `ORIONAPI_BOOTSTRAP_SECRET_FILE` | | A file with the secret for bootstrap mode, instead of the environment variable. |
 | `--bootstrap-secret-ttl` | `ORIONAPI_BOOTSTRAP_SECRET_TTL` | `24h` | How long the secret of bootstrap mode is valid. |
 | `--rebootstrap` | `ORIONAPI_REBOOTSTRAP` | | Start a new bootstrap when the cli didn't confirm the last one. |
+| `--advertise-address` | `ORIONAPI_ADVERTISE_ADDRESS` | The hostname and `--port` | Where clients reach the api port (host, or host:port), in the [list of apis](endpoints.md#apis) of the cluster. Set it when the hostname isn't what clients use. |
 
 - Without any of its three files in `--pki-dir` (and none set with `--tls-*-file`), the api starts in bootstrap mode:
   see [Starting without certificates](#starting-without-certificates). With only a part of them, it doesn't start.

@@ -67,6 +67,9 @@ func init() {
 		"file with the bootstrap secret (default: "+api.BootstrapSecretEnv+", or a generated secret that is logged)")
 	CmdWebApi.PersistentFlags().DurationVar(&cfg.BootstrapSecretTTL, "bootstrap-secret-ttl",
 		api.DefaultBootstrapSecretTTL, "time the bootstrap secret is valid, from the start of bootstrap mode")
+	CmdWebApi.PersistentFlags().StringVar(&cfg.AdvertiseAddress, "advertise-address", "",
+		"where clients reach the api port (host, or host:port), in the registry of the apis of the cluster; default: "+
+			"the hostname and --port")
 	CmdWebApi.PersistentFlags().BoolVar(&cfg.Rebootstrap, "rebootstrap", false,
 		"remove the files of a bootstrap the cli didn't confirm (e.g. it lost them), and start a new one")
 	// revive:enable
@@ -98,6 +101,7 @@ func runAPI(c *cobra.Command, _ []string) {
 
 	// the secret itself comes from the environment only: arguments are visible in ps
 	cfg.BootstrapSecret = os.Getenv(api.BootstrapSecretEnv)
+	cfg.Version = cmdcommon.Version
 	if err := api.Run(ctx, cfg); err != nil {
 		logger.Fatal().AnErr(keyError, err).Msg("")
 	}
