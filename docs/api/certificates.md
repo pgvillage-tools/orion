@@ -208,7 +208,35 @@ orion-cli bootstrap --host orion-api.example.com --api-san orion.example.com
 - The api creates `--pki-dir` when it doesn't exist, only accessible by its owner (`0700`), and the missing parents
   like `mkdir -p` (`0755`): other services, like a keeper running as `postgres`, can keep their directories next to it.
 - The api needs to write to `--pki-dir`: in a container, mount a writable volume owned by uid 1000, not a read-only
-  directory or a Kubernetes Secret. Bootstrap mode supports one api instance.
+  directory or a Kubernetes Secret. Bootstrap the first api of a cluster like this; the others join it
+  (see below).
+
+### Several apis
+
+Every api of a cluster starts the same way, in bootstrap mode with a secret of its own. Bootstrap the first one as
+above; bootstrap every other one with `--join`, from the cli that has the CA keys:
+
+```bash
+export ORIONCLI_BOOTSTRAP_SECRET=...   # the secret of this api
+orion-cli bootstrap --join --host orion-api2.example.com --api-san orion.example.com
+# Passphrase for the CA keys:
+# The api proved that it has the bootstrap secret
+# Signed the certificate of the api, for orion-api2, 10.0.0.12, ..., orion.example.com
+# The api is in normal mode with a certificate of the PKI of the cluster: the join is done
+```
+
+- The api makes its own key and gets a certificate signed by the server intermediate: no CA key leaves the cli, and
+  the cli keeps the files it has.
+- The api checks that the root is the one of the cluster: the first api claimed it in the store. A plain
+  `orion-cli bootstrap` against another api is refused, since it would make a second CA. See
+  [Several apis](bootstrap-design.md#several-apis).
+- The cli uses every api with the same client certificate.
+- `orion-cli apis` lists the apis of the cluster: every api publishes where clients reach it (`--advertise-address`)
+  in the store. Give every api an address the cli can reach.
+- The cli keeps every api up to date: `pki renew intermediate api-clients` gives the new api client intermediate to
+  every api before it renews its own client certificate, `pki renew intermediate server` renews the certificate of
+  every api that isn't signed by the new intermediate yet, and `pki renew api --all` renews the certificate of every
+  api. When an api was unreachable, `orion-cli pki sync` gives it the current api client intermediate later.
 
 ### Probe port
 

@@ -240,7 +240,7 @@ func (tc *Cluster) runAPI(ctx context.Context, pkiDir string, env map[string]str
 func (tc *Cluster) connectAPI(ctx context.Context) {
 	clientTLS, err := pki.CLIFiles(tc.PKI.CLIDir).ClientConfig()
 	Ω(err).NotTo(HaveOccurred())
-	apiPort, err := tc.API.MappedPort(ctx, fmt.Sprintf("%d/tcp", APIInternalPort))
+	apiPort, err := tc.API.MappedPort(ctx, fmt.Sprintf(tcpPortFormat, APIInternalPort))
 	Ω(err).NotTo(HaveOccurred())
 	tc.APIClient = client.NewTLSConnection(LocalHost, apiPort.Num(), APITimeout, clientTLS).
 		WithUnavailableRetries(APIUnavailableRetries)
@@ -249,7 +249,7 @@ func (tc *Cluster) connectAPI(ctx context.Context) {
 
 // connectProbe connects the probe client of the tests to the probe port of the api
 func (tc *Cluster) connectProbe(ctx context.Context) {
-	probePort, err := tc.API.MappedPort(ctx, fmt.Sprintf("%d/tcp", apiProbeInternalPort))
+	probePort, err := tc.API.MappedPort(ctx, fmt.Sprintf(tcpPortFormat, apiProbeInternalPort))
 	Ω(err).NotTo(HaveOccurred())
 	tc.ProbeURL = fmt.Sprintf("http://%s:%s", LocalHost, probePort.Port())
 	tc.ProbeClient = client.NewConnection(endpoints.HTTP, LocalHost, probePort.Num(), APITimeout)
@@ -267,7 +267,7 @@ func (tc *Cluster) APIServerCertificates(ctx context.Context, verify bool) []*x5
 		Ω(err).NotTo(HaveOccurred())
 		cfg.ServerName = apiAlias
 	}
-	apiPort, err := tc.API.MappedPort(ctx, fmt.Sprintf("%d/tcp", APIInternalPort))
+	apiPort, err := tc.API.MappedPort(ctx, fmt.Sprintf(tcpPortFormat, APIInternalPort))
 	Ω(err).NotTo(HaveOccurred())
 	dialer := tls.Dialer{Config: cfg}
 	conn, err := dialer.DialContext(ctx, "tcp", net.JoinHostPort(LocalHost, apiPort.Port()))
@@ -568,14 +568,14 @@ func (tc *Cluster) add(cnt testcontainers.Container) {
 
 // KeeperConn returns the connection parameters for the postgres of keeper i
 func (tc *Cluster) KeeperConn(ctx context.Context, i int) PgConnParams {
-	port, err := tc.Keepers[i].MappedPort(ctx, fmt.Sprintf("%d/tcp", keeperInternalPort))
+	port, err := tc.Keepers[i].MappedPort(ctx, fmt.Sprintf(tcpPortFormat, keeperInternalPort))
 	Ω(err).NotTo(HaveOccurred())
 	return tc.pgConn.SetParam("port", port.Port())
 }
 
 // ProxyConn returns the connection parameters for postgres through the proxy
 func (tc *Cluster) ProxyConn(ctx context.Context) PgConnParams {
-	port, err := tc.Proxy.MappedPort(ctx, fmt.Sprintf("%d/tcp", proxyInternalPort))
+	port, err := tc.Proxy.MappedPort(ctx, fmt.Sprintf(tcpPortFormat, proxyInternalPort))
 	Ω(err).NotTo(HaveOccurred())
 	return tc.pgConn.SetParam("port", port.Port())
 }
@@ -777,6 +777,10 @@ func (tc *Cluster) Bootstrap(ctx context.Context, secret string, args ...string)
 	copyOut := func(cnt testcontainers.Container) {
 		if state, err := cnt.State(ctx); err == nil && state.ExitCode == 0 {
 			copyFromCLI(ctx, cnt, cliPKIDir, tc.PKI.CLIDir, pki.CLICertFile, pki.CLIKeyFile, pki.CLICAFile)
+			// the CA (keys encrypted with the passphrase), for JoinAPI
+			for dir, names := range cliCAFiles() {
+				copyFromCLI(ctx, cnt, path.Join(cliPKIDir, dir), filepath.Join(tc.PKI.CLIDir, dir), names...)
+			}
 		}
 	}
 	out, code := tc.runCLI(ctx, map[string]string{"ORIONCLI_BOOTSTRAP_SECRET": secret}, nil, copyOut,
@@ -823,4 +827,77 @@ func (tc *Cluster) runCLI(ctx context.Context, env map[string]string, files []te
 		after(cnt)
 	}
 	return string(out), state.ExitCode
+}
+
+// tcpPortFormat formats a container port for MappedPort
+const tcpPortFormat = "%d/tcp"
+
+// cliCAFiles returns the files of the CA in the cli directory, by their directory below it
+func cliCAFiles() map[string][]string {
+	return map[string][]string{
+		pki.CLICADir: {"root.crt", "root.key"},
+		path.Join(pki.CLICADir, pki.ServerIntermediate):    {"ca.crt", "ca.key"},
+		path.Join(pki.CLICADir, pki.APIClientIntermediate): {"ca.crt", "ca.key"},
+	}
+}
+
+// RunExtraAPIInBootstrapMode starts another api of the cluster (the same store and cluster name) without
+// certificates, with the network alias alias and secret as its bootstrap secret, and returns it with a client of its
+// probe port. The cluster removes it at the end.
+func (tc *Cluster) RunExtraAPIInBootstrapMode(ctx context.Context, alias, secret string) (testcontainers.Container,
+	client.Connection) {
+	cnt, err := runAPI(ctx, tc.store, tc.Network, map[string][]string{tc.Network.Name: {alias}}, "",
+		map[string]string{"ORIONAPI_BOOTSTRAP_SECRET": secret})
+	tc.add(cnt)
+	Ω(err).NotTo(HaveOccurred())
+	probePort, err := cnt.MappedPort(ctx, fmt.Sprintf(tcpPortFormat, apiProbeInternalPort))
+	Ω(err).NotTo(HaveOccurred())
+	return cnt, client.NewConnection(endpoints.HTTP, LocalHost, probePort.Num(), APITimeout)
+}
+
+// JoinAPI bootstraps the api with the network alias alias (started with RunExtraAPIInBootstrapMode) like a user does,
+// with `orion-cli bootstrap --join` and secret in a cli container that has the certificates and the CA of the first
+// bootstrap (Bootstrap); the api certificate is also valid for alias. It returns the output and the exit code.
+func (tc *Cluster) JoinAPI(ctx context.Context, alias, secret string) (string, int) {
+	return tc.runCLI(ctx, map[string]string{"ORIONCLI_BOOTSTRAP_SECRET": secret}, tc.cliFilesWithCA(), nil,
+		"bootstrap", "--join", "--host", alias, "--api-san", alias)
+}
+
+// CLIOn runs orion-cli with args like CLI, against the api with the network alias alias
+func (tc *Cluster) CLIOn(ctx context.Context, alias string, args ...string) (string, int) {
+	return tc.CLI(ctx, append(args, "--host", alias)...)
+}
+
+// cliFilesWithCA returns the files of the cli in tc.PKI.CLIDir with its CA, to copy into a cli container
+func (tc *Cluster) cliFilesWithCA() []testcontainers.ContainerFile {
+	var files []testcontainers.ContainerFile
+	add := func(dir, name string) {
+		files = append(files, testcontainers.ContainerFile{
+			HostFilePath:      filepath.Join(tc.PKI.CLIDir, dir, name),
+			ContainerFilePath: path.Join(cliPKIDir, dir, name),
+			FileMode:          cliPKIFileMode,
+		})
+	}
+	for _, f := range []string{pki.CLICertFile, pki.CLIKeyFile, pki.CLICAFile} {
+		add("", f)
+	}
+	for dir, names := range cliCAFiles() {
+		for _, name := range names {
+			add(dir, name)
+		}
+	}
+	return files
+}
+
+// BootstrapOn runs a plain `orion-cli bootstrap` (a new PKI) with secret against the api with the network alias
+// alias, from a cli container without any files, and returns the output and the exit code
+func (tc *Cluster) BootstrapOn(ctx context.Context, alias, secret string) (string, int) {
+	return tc.runCLI(ctx, map[string]string{"ORIONCLI_BOOTSTRAP_SECRET": secret}, nil, nil,
+		"bootstrap", "--host", alias, "--api-san", alias)
+}
+
+// CLIWithCA runs orion-cli with args like CLI, in a container that also has the CA of the cli (with its keys,
+// encrypted with the passphrase), e.g. for the pki renew commands
+func (tc *Cluster) CLIWithCA(ctx context.Context, args ...string) (string, int) {
+	return tc.runCLI(ctx, nil, tc.cliFilesWithCA(), nil, args...)
 }

@@ -19,6 +19,12 @@ Online (without --api-dir), on the api, without a restart:
 The api must have a valid certificate, and the cli must be able to log in. The cli only stores the
 new intermediate after the api took it: when a step fails, run the command again.
 
+With several apis (orion-cli apis), the cli then updates the other ones too: server renews the
+certificate of every api that isn't signed by the new intermediate yet; api-clients gives every api
+the new intermediate before the cli renews its own client certificate. When an api misses it, the
+cli keeps its client certificate: run orion-cli pki sync once that api is reachable, and then
+orion-cli pki renew cli.
+
 Offline (with --api-dir):
 
   server       the server certificate of the api: written to --api-dir, like pki renew api.

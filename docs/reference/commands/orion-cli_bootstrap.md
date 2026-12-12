@@ -26,6 +26,14 @@ in --pki-dir like `orion-cli pki init` does, with the CA keys encrypted with the
 doesn't overwrite existing files. The api then switches to normal mode, and the cli confirms with its
 new client certificate, after which the api deletes the archive with the CA keys.
 
+With --join, the api joins the PKI of an api that was bootstrapped before (several apis for one
+cluster): it doesn't make a CA. After the proofs, the api makes its key and sends a certificate
+request with the names it detects (and --api-san); the cli signs it with the server intermediate
+(it needs the CA keys in --pki-dir and their passphrase), and sends the certificate with the root
+and the api client intermediate. The api checks that the root is the one of the PKI of the cluster
+(claimed in the store by the first api), stores them and switches to normal mode, and the cli
+confirms with its client certificate. No CA key leaves the cli.
+
 ```
 orion-cli bootstrap [flags]
 ```
@@ -38,6 +46,7 @@ orion-cli bootstrap [flags]
       --ca-passphrase-file string      file with the passphrase for the CA keys and the bootstrap key (- for stdin; default: ORIONCLI_CA_PASSPHRASE, else a prompt)
       --country string                 two letter country code (C) in the subject of the certificates, e.g. NL
   -h, --help[=true|false]              help for bootstrap
+      --join[=true|false]              join the PKI of an api that was bootstrapped before, with the CA keys in --pki-dir, instead of creating one
       --locality string                locality or city (L) in the subject of the certificates
       --org string                     organisation (O) in the subject of the certificates (default "PGVillage")
       --probe-port uint16              probe port of the api (default 8080)

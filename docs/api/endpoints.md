@@ -205,7 +205,8 @@ The PEM data is base64 encoded in the JSON, like every `[]byte`.
 ## Bootstrap
 
 In bootstrap mode, the api port has a self-signed certificate, doesn't ask for a client certificate, and only has
-these endpoints. They must be called in this order, on one TLS connection: `orion-cli bootstrap` does that. See
+these endpoints. They must be called in this order, on one TLS connection: `orion-cli bootstrap` does that, or
+`orion-cli bootstrap --join` for another api of a cluster (challenge, proof, `join/request`, `join`). See
 [The bootstrap protocol](bootstrap-design.md#the-bootstrap-protocol) for the bodies and the checks.
 
 | Method and path | What it does |
@@ -214,6 +215,8 @@ these endpoints. They must be called in this order, on one TLS connection: `orio
 | `POST /v1/bootstrap/proof` | Takes the nonce and the proof of the cli, and returns the proof of the api. |
 | `POST /v1/bootstrap/archive` | Takes the public key of the cli, extra names for the api certificate and the subject, and returns the certificates with the private keys encrypted to the cli. |
 | `POST /v1/bootstrap/stored` | The cli stored the archive: the api stores its certificate and switches to normal mode. |
+| `POST /v1/bootstrap/join/request` | Instead of the archive, when another api has the PKI: the api makes its key and returns a certificate request. |
+| `POST /v1/bootstrap/join` | Takes the signed certificate, the root and the client CA: the api checks and stores them, and switches to normal mode. |
 
 In normal mode:
 
