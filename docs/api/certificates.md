@@ -175,7 +175,13 @@ generates one and logs it once, at warn level):
 ```bash
 export ORIONAPI_BOOTSTRAP_SECRET="$(openssl rand -base64 24)"
 orion-api --pki-dir /var/lib/orion/api --cluster-name mycluster --store-backend etcdv3
-# /status on the probe port reports {"mode":"bootstrap"}
+
+# on the api host, or with --host: the probe port shows the mode (no certificates needed)
+orion-cli probe --host localhost
+# Probe port: localhost:8080
+# Live:       yes
+# Ready:      yes
+# Mode:       bootstrap
 ```
 
 Bootstrap it from the machine where you run the cli, with the same secret:

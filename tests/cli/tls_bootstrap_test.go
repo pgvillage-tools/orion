@@ -44,6 +44,12 @@ var _ = Describe("bootstrapping the api over TLS with orion-cli", Ordered, func(
 		Ω(bootstrapCert.CheckSignature(bootstrapCert.SignatureAlgorithm, bootstrapCert.RawTBSCertificate,
 			bootstrapCert.Signature)).To(Succeed())
 	})
+	It("shows the api in bootstrap mode with orion-cli probe, without certificates", func(ctx context.Context) {
+		out, code := tc.Probe(ctx, "--wait", "30s")
+		Ω(code).To(Equal(0), out)
+		Ω(out).To(MatchRegexp(`Ready:\s+yes`))
+		Ω(out).To(MatchRegexp(`Mode:\s+bootstrap`))
+	})
 	It("doesn't bootstrap with a wrong secret", func(ctx context.Context) {
 		out, code := tc.Bootstrap(ctx, "not-the-secret-of-the-api")
 		Ω(code).To(Equal(1), out)
@@ -77,6 +83,11 @@ var _ = Describe("bootstrapping the api over TLS with orion-cli", Ordered, func(
 		Ω(apiCert.IPAddresses).To(ContainElement(WithTransform(net.IP.String, Equal("127.0.0.1"))))
 		Ω(certs[1].IsCA).To(BeTrue())
 		Ω(apiCert.CheckSignatureFrom(certs[1])).To(Succeed())
+	})
+	It("shows the api in normal mode with orion-cli probe", func(ctx context.Context) {
+		out, code := tc.Probe(ctx)
+		Ω(code).To(Equal(0), out)
+		Ω(out).To(MatchRegexp(`Mode:\s+normal`))
 	})
 	It("connects to the api with the client certificate from the bootstrap", func(ctx context.Context) {
 		out, code := tc.CLI(ctx, "connect")
