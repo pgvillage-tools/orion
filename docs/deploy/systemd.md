@@ -217,7 +217,18 @@ chmod 0640 /etc/orion/main/pg-su-password /etc/orion/main/pg-repl-password
 systemctl enable --now orion-sentinel@main orion-keeper@main orion-proxy@main
 ```
 
-The keepers wait until there is a cluster (`no cluster data available, waiting for it to appear`).
+The keepers wait until there is a cluster (`no cluster data available, waiting for it to appear`). Every keeper also
+makes its own key, asks for a certificate for PostgreSQL, and waits with PostgreSQL until it has one. Sign the
+requests from your workstation (with the CA keys of the bootstrap):
+
+```bash
+orion-cli pki sign --dry-run   # the requests, with the names of each keeper
+orion-cli pki sign
+```
+
+The keepers keep the key and the certificates in `/var/lib/orion/<cluster>/keeper/tls`, and renew the certificate
+before it expires: run `orion-cli pki sign` again then, or from a timer on the host with the CA keys (see
+[PostgreSQL TLS](../operations/postgres-tls.md)).
 
 ## The cluster
 
@@ -274,5 +285,5 @@ The role installs exactly these files. The settings it needs, with the defaults 
 | Extra settings per component | | Extra lines in the environment files |
 
 The order of the role: etcd on all etcd hosts, the api, `orion-cli bootstrap` (once, when `/var/lib/orion/<cluster>/api`
-is empty), the sentinels, keepers and proxies, `orion-cli init` (once, when `orion-cli status` reports no cluster),
-then `orion-cli update` for the cluster spec. Restarts go host by host, as in [Running it](#running-it).
+is empty), the sentinels, keepers and proxies, `orion-cli pki sign` (for the keepers that asked for a certificate),
+`orion-cli init` (once, when `orion-cli status` reports no cluster), then `orion-cli update` for the cluster spec. Restarts go host by host, as in [Running it](#running-it).

@@ -57,6 +57,7 @@ these itself, and ignores them in `pgParameters`:
 | `max_wal_senders` | 2 × `maxStandbys` + 2 + `additionalWalSenders` of the spec. |
 | `wal_log_hints` | `on` with `usePgrewind`. |
 | `synchronous_standby_names` | The synchronous standbys the sentinel picked, with `synchronousReplication` (see [sentinel decisions](sentinel-decisions.md)). |
+| `ssl`, `ssl_cert_file`, `ssl_key_file`, `ssl_ca_file` | `on`, and the certificate the keeper got from Orion (see [PostgreSQL TLS](postgres-tls.md)); not with `--pg-tls=false`. |
 | `primary_conninfo`, `primary_slot_name`, `restore_command`, `recovery_min_apply_delay`, `recovery_target*` | From the role of the instance, the [standby cluster](standby-cluster.md) settings or [point in time recovery](pitr.md). |
 
 Two parameters you can set within limits:

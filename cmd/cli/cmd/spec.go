@@ -76,6 +76,7 @@ type ClusterSpecNoDefaults struct {
 	PGParameters                     cluster.PGParameters      `json:"pgParameters,omitempty"`
 	PGHBA                            []string                  `json:"pgHBA,omitempty"`
 	AutomaticPgRestart               *bool                     `json:"automaticPgRestart,omitempty"`
+	PGTLSNames                       []string                  `json:"pgTLSNames,omitempty"`
 }
 
 // ClusterSpecDefaults is used to mashal a json with a cluster spec if defaults should be used
@@ -111,6 +112,7 @@ type ClusterSpecDefaults struct {
 	PGParameters                     cluster.PGParameters      `json:"pgParameters"`
 	PGHBA                            []string                  `json:"pgHBA"`
 	AutomaticPgRestart               *bool                     `json:"automaticPgRestart"`
+	PGTLSNames                       []string                  `json:"pgTLSNames"`
 }
 
 func spec(_ *cobra.Command, _ []string) error {

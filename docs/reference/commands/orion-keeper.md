@@ -32,12 +32,15 @@ orion-keeper [flags]
       --pg-repl-ssl-mode string                   sslmode of the connections to the primary: of replication (primary_conninfo, pg_basebackup) and of pg_rewind (default "prefer")
       --pg-repl-username string                   postgres replication user name. Required. It'll be created on db initialization. Must be the same for all keepers.
       --pg-socket-dir string                      directory of the unix socket of PostgreSQL (unix_socket_directories); created when missing. Give every keeper on a host its own one, e.g. below its data dir (default "/var/run/postgresql")
+      --pg-start-without-tls[=true|false]         start PostgreSQL before its certificate is signed, without TLS until then (default: PostgreSQL waits for the certificate)
       --pg-su-auth-method string                  postgres superuser auth method: scram-sha-256, md5, trust, cert, ident or peer (default "scram-sha-256")
       --pg-su-connection-type string              postgres superuser connection type. Default is host. (default "host")
       --pg-su-local-auth-method string            postgres superuser auth method. Default is same as pg-su-auth-method.
       --pg-su-password string                     postgres superuser password. Only one of --pg-su-password or --pg-su-passwordfile must be provided. Must be the same for all keepers.
       --pg-su-passwordfile string                 postgres superuser password file. Only one of --pg-su-password or --pg-su-passwordfile must be provided. Must be the same for all keepers)
       --pg-su-username string                     postgres superuser user name. Used for keeper managed instance access and pg_rewind based synchronization. It'll be created on db initialization. Defaults to the name of the effective user running orion-keeper. Must be the same for all keepers.
+      --pg-tls[=true|false]                       manage the server certificate of PostgreSQL: the keeper makes its key and a certificate request, which orion-cli pki sign signs, and sets the ssl parameters; false to bring your own (in pgParameters) (default true)
+      --pg-tls-dir string                         directory for the key and the certificates of PostgreSQL (default <data-dir>/tls)
       --store-backend string                      store backend type: etcdv3, or kubernetes (k8s) (default "etcdv3")
       --store-ca-file string                      verify certificates of HTTPS-enabled store servers using this CA bundle
       --store-cert-file string                    certificate file for client identification to the store

@@ -68,7 +68,7 @@ Root CA
 - `orion-cli pki init` doesn't overwrite existing files, unless you add `--force`.
 - A third intermediate, `postgres`, signs the server certificates of PostgreSQL. `orion-cli pki sign` creates it
   (signed by the root, in `ca/postgres`) the first time it signs: see
-  [PostgreSQL TLS](../operations/postgres-tls.md#certificates-from-orion).
+  [PostgreSQL TLS](../operations/postgres-tls.md).
 
 ### Options
 

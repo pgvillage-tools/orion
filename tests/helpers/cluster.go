@@ -73,12 +73,17 @@ type Cluster struct {
 	// KeeperNetworks are networks the keepers join next to the network of the cluster (e.g. the network of another
 	// cluster that a standby cluster replicates from); set them before StartMembers
 	KeeperNetworks []string
-	store          store
-	API            testcontainers.Container
-	Sentinel       testcontainers.Container
-	Proxy          testcontainers.Container
-	Keepers        []testcontainers.Container
-	all            []testcontainers.Container
+	// KeeperTLS makes the keepers wait for a signed certificate before they start PostgreSQL, like orion-keeper does
+	// by default; StartMembers then returns once they requested one (sign them with `pki sign`). Without it, the
+	// keepers start PostgreSQL without TLS until a certificate is signed (--pg-start-without-tls), so the tests need
+	// no signer. Set it before StartMembers.
+	KeeperTLS bool
+	store     store
+	API       testcontainers.Container
+	Sentinel  testcontainers.Container
+	Proxy     testcontainers.Container
+	Keepers   []testcontainers.Container
+	all       []testcontainers.Container
 	// tmpDir holds the files of the cluster (e.g. the certificates); it is removed with the cluster, when the node
 	// that started it (StartStore) ends
 	tmpDir string
@@ -150,6 +155,12 @@ func (tc *Cluster) StartMembers(ctx context.Context, numKeepers int) {
 			"pg-su-password":    pgPassword,
 			"pg-listen-address": alias,
 		}
+		waitLog := "postgres hba entries not changed"
+		if tc.KeeperTLS {
+			waitLog = "requested a certificate for PostgreSQL"
+		} else {
+			settings["pg-start-without-tls"] = "true"
+		}
 		if len(tc.KeeperNetworks) > 0 {
 			// on more networks, postgres listens on all of them (the published port may reach the keeper on another
 			// network than the one of its alias), and the keeper advertises its alias
@@ -157,7 +168,7 @@ func (tc *Cluster) StartMembers(ctx context.Context, numKeepers int) {
 			settings["pg-advertise-address"] = alias
 		}
 		cnt, keeperErr := runKeeper(ctx, tc.store, tc.Network, map[string][]string{tc.Network.Name: {alias}},
-			maps.Clone(settings), tc.KeeperMounts, tc.KeeperNetworks)
+			maps.Clone(settings), tc.KeeperMounts, tc.KeeperNetworks, waitLog)
 		tc.add(cnt)
 		Ω(keeperErr).NotTo(HaveOccurred())
 		tc.Keepers = append(tc.Keepers, cnt)
@@ -767,6 +778,10 @@ func (tc *Cluster) PKIInit(ctx context.Context) string {
 		copyFromCLI(ctx, cnt, cliPKIDir, tc.PKI.CLIDir, pki.CLICertFile, pki.CLIKeyFile, pki.CLICAFile)
 		copyFromCLI(ctx, cnt, cliAPIDir, tc.PKI.APIDir, pki.APIServerCertFile, pki.APIServerKeyFile,
 			pki.APIClientCAFile)
+		// the CA (keys encrypted with the passphrase), for SignCertificates
+		for dir, names := range cliCAFiles() {
+			copyFromCLI(ctx, cnt, path.Join(cliPKIDir, dir), filepath.Join(tc.PKI.CLIDir, dir), names...)
+		}
 	}
 	out, code := tc.runCLI(ctx, nil, nil, copyOut, "pki", "init", "--api-dir", cliAPIDir, "--api-san", apiAlias)
 	Ω(code).To(Equal(0), out)
@@ -911,4 +926,33 @@ func (tc *Cluster) Probe(ctx context.Context, args ...string) (string, int) {
 // encrypted with the passphrase), e.g. for the pki renew commands
 func (tc *Cluster) CLIWithCA(ctx context.Context, args ...string) (string, int) {
 	return tc.runCLI(ctx, nil, tc.cliFilesWithCA(), nil, args...)
+}
+
+// SignCertificates runs `orion-cli pki sign` with args in a container with the CA of the cli, and returns the output
+// and the exit code. It copies the postgres intermediate out again, so every run signs with the same one.
+func (tc *Cluster) SignCertificates(ctx context.Context, args ...string) (string, int) {
+	files := tc.cliFilesWithCA()
+	dir := path.Join(pki.CLICADir, pki.PostgresIntermediate)
+	for _, name := range []string{"ca.crt", "ca.key"} {
+		if _, err := os.Stat(filepath.Join(tc.PKI.CLIDir, dir, name)); err == nil {
+			files = append(files, testcontainers.ContainerFile{
+				HostFilePath:      filepath.Join(tc.PKI.CLIDir, dir, name),
+				ContainerFilePath: path.Join(cliPKIDir, dir, name),
+				FileMode:          cliPKIFileMode,
+			})
+		}
+	}
+	copyOut := func(cnt testcontainers.Container) {
+		if state, err := cnt.State(ctx); err == nil && state.ExitCode == 0 {
+			if _, err = cnt.CopyFileFromContainer(ctx, path.Join(cliPKIDir, dir, "ca.crt")); err == nil {
+				copyFromCLI(ctx, cnt, path.Join(cliPKIDir, dir), filepath.Join(tc.PKI.CLIDir, dir), "ca.crt", "ca.key")
+			}
+		}
+	}
+	return tc.runCLI(ctx, nil, files, copyOut, append([]string{"pki", "sign"}, args...)...)
+}
+
+// PKIRootFile returns the file with the root of the PKI of the cluster, e.g. for sslrootcert
+func (tc *Cluster) PKIRootFile() string {
+	return filepath.Join(tc.PKI.CLIDir, pki.CLICAFile)
 }

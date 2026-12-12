@@ -79,6 +79,14 @@ func init() {
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGSUPasswordFile, "pg-su-passwordfile", "", "postgres superuser password file. Only one of --pg-su-password or --pg-su-passwordfile must be provided. Must be the same for all keepers)")
 	CmdKeeper.PersistentFlags().BoolVar(&debug, "debug", false, "enable debug logging")
 
+	CmdKeeper.PersistentFlags().BoolVar(&cfg.PGTLS, "pg-tls", true,
+		"manage the server certificate of PostgreSQL: the keeper makes its key and a certificate request, which "+
+			"orion-cli pki sign signs, and sets the ssl parameters; false to bring your own (in pgParameters)")
+	CmdKeeper.PersistentFlags().StringVar(&cfg.PGTLSDir, "pg-tls-dir", "",
+		"directory for the key and the certificates of PostgreSQL (default <data-dir>/tls)")
+	CmdKeeper.PersistentFlags().BoolVar(&cfg.PGStartWithoutTLS, "pg-start-without-tls", false,
+		"start PostgreSQL before its certificate is signed, without TLS until then (default: PostgreSQL waits "+
+			"for the certificate)")
 	CmdKeeper.PersistentFlags().BoolVar(&cfg.CanBeMaster, "can-be-master", true, "whether the keeper can be elected as master (false prevents it)")
 	CmdKeeper.PersistentFlags().BoolVar(&cfg.CanBeSynchronousReplica, "can-be-synchronous-replica", true, "whether the keeper can be chosen as synchronous replica (false prevents it)")
 	CmdKeeper.PersistentFlags().BoolVar(&cfg.DisableDataDirLocking, "disable-data-dir-locking", false, "disable locking on data dir. Warning! It'll cause data corruptions if two keepers are concurrently running with the same data dir.")

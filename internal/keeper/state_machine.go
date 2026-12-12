@@ -104,6 +104,15 @@ func (p *PostgresKeeper) postgresKeeperSM(ctx context.Context) {
 		return
 	}
 
+	if p.waitsForCertificate() {
+		if started, startedErr := pgm.IsStarted(); startedErr == nil && !started {
+			// it doesn't start without TLS: --pg-start-without-tls allows that
+			logger.Info().Msg("postgres waits for its certificate: sign the request of this keeper with " +
+				"orion-cli pki sign")
+			return
+		}
+	}
+
 	// Generate hba auth from clusterData
 	pgm.SetHba(p.generateHBA(ctx, cd, db, p.waitSyncStandbysSynced))
 

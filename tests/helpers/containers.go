@@ -165,6 +165,7 @@ func runKeeper(
 	settings map[string]string,
 	mounts testcontainers.ContainerMounts,
 	extraNetworks []string,
+	waitLog string,
 ) (testcontainers.Container, error) {
 	pgVersion := os.Getenv("PGVERSION")
 	if pgVersion == "" {
@@ -188,8 +189,7 @@ func runKeeper(
 				Networks:       append([]string{nw.Name}, extraNetworks...),
 				NetworkAliases: aliasses,
 				Mounts:         mounts,
-				WaitingFor: wait.ForLog(
-					"postgres hba entries not changed"),
+				WaitingFor:     wait.ForLog(waitLog),
 			},
 			Started: true,
 		})

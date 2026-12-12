@@ -54,6 +54,14 @@ type Config struct {
 	PGSUPassword          string
 	PGSUPasswordFile      string
 
+	// PGTLS makes the keeper manage the server certificate of PostgreSQL (#326): its key, a certificate request in
+	// the store, and the ssl parameters once the cli signed it
+	PGTLS bool
+	// PGTLSDir holds the key and the certificates (default <data dir>/tls)
+	PGTLSDir string
+	// PGStartWithoutTLS starts PostgreSQL before it has a signed certificate, without TLS until then
+	PGStartWithoutTLS bool
+
 	CanBeMaster             bool
 	CanBeSynchronousReplica bool
 	DisableDataDirLocking   bool

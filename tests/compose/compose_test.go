@@ -140,6 +140,18 @@ var _ = Describe("the compose example", Ordered, func() {
 		Ω(out).To(ContainSubstring("the bootstrap is done"))
 	}, NodeTimeout(3*time.Minute))
 
+	It("signs the certificates of the keepers", func(ctx context.Context) {
+		// every keeper asks for a certificate when it starts
+		Eventually(func(g Gomega) {
+			out, code := cli(ctx, "pki", "sign", "--dry-run")
+			g.Ω(code).To(Equal(0), out)
+			g.Ω(regexp.MustCompile(`Keeper \S+ requested a certificate`).FindAllString(out, -1)).To(HaveLen(3), out)
+		}).WithContext(ctx).WithTimeout(2 * time.Minute).WithPolling(5 * time.Second).Should(Succeed())
+		out, code := cli(ctx, "pki", "sign")
+		Ω(code).To(Equal(0), out)
+		Ω(regexp.MustCompile(`Signed the certificate of keeper`).FindAllString(out, -1)).To(HaveLen(3), out)
+	}, NodeTimeout(4*time.Minute))
+
 	It("creates the cluster", func(ctx context.Context) {
 		out, code := cli(ctx, "init", "--wait")
 		Ω(code).To(Equal(0), out)

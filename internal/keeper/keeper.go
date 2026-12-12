@@ -212,6 +212,7 @@ func (p *PostgresKeeper) Start(ctx context.Context) {
 	endSMCh := make(chan struct{})
 	endPgStatecheckerCh := make(chan struct{})
 	endUpdateKeeperInfo := make(chan struct{})
+	endUpdateCertificate := make(chan struct{})
 
 	var err error
 	var cd *cluster.Data
@@ -228,6 +229,10 @@ func (p *PostgresKeeper) Start(ctx context.Context) {
 	}
 
 	logger.Debug().Any("cd dump", cd).Msg("")
+	if _, managed := p.certificateRequests(); p.cfg.PGTLS && !managed {
+		logger.Warn().Msg("this store doesn't hold certificate requests: the keeper doesn't manage the certificate " +
+			"of PostgreSQL; bring your own, and start the keeper with --pg-tls=false")
+	}
 
 	// TODO(sgotti) reconfigure the various configurations options
 	// (RequestTimeout) after a changed cluster config
@@ -253,6 +258,7 @@ func (p *PostgresKeeper) Start(ctx context.Context) {
 	smTimerCh := time.NewTimer(0).C
 	updatePGStateTimerCh := time.NewTimer(0).C
 	updateKeeperInfoTimerCh := time.NewTimer(0).C
+	updateCertificateTimerCh := time.NewTimer(0).C
 	for {
 		// The sleepInterval can be updated during normal execution. Ensure we regularly
 		// refresh the metric to account for those changes.
@@ -297,6 +303,15 @@ func (p *PostgresKeeper) Start(ctx context.Context) {
 
 		case <-endUpdateKeeperInfo:
 			updateKeeperInfoTimerCh = time.NewTimer(p.sleepInterval).C
+
+		case <-updateCertificateTimerCh:
+			go func() {
+				p.updateCertificateAndReload(ctx)
+				endUpdateCertificate <- struct{}{}
+			}()
+
+		case <-endUpdateCertificate:
+			updateCertificateTimerCh = time.NewTimer(p.sleepInterval).C
 		}
 	}
 }

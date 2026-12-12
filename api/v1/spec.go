@@ -22,6 +22,7 @@ import (
 
 	"github.com/pgvillage-tools/orion/internal/common"
 	"github.com/pgvillage-tools/orion/internal/util"
+	oriontls "github.com/pgvillage-tools/orion/pkg/tls"
 )
 
 // PGParameters is a map of all PostgreSQL config as configured for this cluster
@@ -180,6 +181,9 @@ type Spec struct {
 	PGHBA []string `json:"pgHBA"`
 	// Enable automatic pg restart when pg parameters that requires restart changes
 	AutomaticPgRestart *bool `json:"automaticPgRestart"`
+	// PGTLSNames are extra names (host names or ip addresses) for the server certificates of PostgreSQL, on top of
+	// the ones every keeper detects itself: e.g. a virtual ip or a load balancer in front of the proxies
+	PGTLSNames []string `json:"pgTLSNames,omitempty"`
 }
 
 // DeepCopy copies the entire structure and returns a complete clone
@@ -327,6 +331,12 @@ func (s *Spec) Validate() error {
 	for _, e := range s.PGHBA {
 		if strings.Contains(e, "\n") {
 			return errors.New("pgHBA entries cannot contain newline characters")
+		}
+	}
+
+	for _, name := range s.PGTLSNames {
+		if !oriontls.IsValidServer(name) {
+			return fmt.Errorf("pgTLSNames: %q is not a host name or ip address", name)
 		}
 	}
 

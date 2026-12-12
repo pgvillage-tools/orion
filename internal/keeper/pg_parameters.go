@@ -165,6 +165,10 @@ func (p *PostgresKeeper) createPGParameters(ctx context.Context, db *cluster.DB)
 	for k, v := range p.mandatoryPGParameters(ctx, db) {
 		parameters[k] = v
 	}
+	// the certificate the keeper manages (#326) replaces one in the spec
+	for k, v := range p.tlsParameters() {
+		parameters[k] = v
+	}
 
 	parameters["listen_addresses"] = p.pgListenAddress
 

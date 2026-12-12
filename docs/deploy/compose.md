@@ -77,6 +77,21 @@ docker compose run --rm cli bootstrap --api-san api
 See [Bootstrap design](../api/bootstrap-design.md) for how the bootstrap works, and
 [API certificates](../api/certificates.md) to renew the certificates later.
 
+## Sign the certificates of PostgreSQL
+
+Every keeper makes its own key and asks for a certificate for PostgreSQL as soon as it starts, and waits with
+PostgreSQL until it has one. Sign the requests with the CA of the cli:
+
+```bash
+docker compose run --rm cli pki sign --dry-run   # the requests, with the names of each keeper
+docker compose run --rm cli pki sign
+# Signed the certificate of keeper keeper0: valid until 2027-12-12T10:05:00Z (serial 4d2e…)
+# ...
+```
+
+The keepers renew their certificates before they expire, and ask again for a new name: run `pki sign` again then. See
+[PostgreSQL TLS](../operations/postgres-tls.md).
+
 ## Create the cluster
 
 ```bash

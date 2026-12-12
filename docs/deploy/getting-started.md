@@ -130,8 +130,22 @@ docker run -d --name proxy --network orion -p 25432:25432 \
   (`repluser`) must be the same on all keepers. For a real deployment, use `--pg-su-passwordfile` and
   `--pg-repl-passwordfile` instead.
 - The keepers wait until there is a cluster: there is none yet.
+- **Every keeper asks for a certificate** for PostgreSQL when it starts, and waits with PostgreSQL until it has one.
 
 See the [command reference](../reference/commands/index.md) for all options.
+
+## The certificates of PostgreSQL
+
+Sign the certificate requests of the keepers with the CA of the cli. Every keeper made its own key, which never
+leaves it, and asked for the names it needs: check them with `--dry-run` first.
+
+```bash
+orion-cli pki sign --dry-run
+orion-cli pki sign
+```
+
+The first run creates the `postgres` intermediate, which only signs certificates of PostgreSQL. See
+[PostgreSQL TLS](../operations/postgres-tls.md).
 
 ## The cluster
 
