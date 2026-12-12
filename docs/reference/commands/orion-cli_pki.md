@@ -24,4 +24,5 @@ Manage the certificates of Orion
 * [orion-cli pki list](orion-cli_pki_list.md)	 - List the certificates of the cli and the api, and when they expire
 * [orion-cli pki renew](orion-cli_pki_renew.md)	 - Renew certificates of the cli and the api
 * [orion-cli pki sign](orion-cli_pki_sign.md)	 - Sign the pending certificate requests of the keepers
+* [orion-cli pki sync](orion-cli_pki_sync.md)	 - Give every api of the cluster the current api client intermediate
 

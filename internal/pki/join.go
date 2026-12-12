@@ -162,3 +162,16 @@ func WriteJoinedAPIFiles(dir string, chain, key, clientCA []byte) error {
 		{path: filepath.Join(dir, APIClientCAFile), data: clientCA},
 	})
 }
+
+// CurrentIntermediate returns the certificate of the intermediate name in the CA directory of cliDir and the root,
+// PEM encoded: what an api needs to take that intermediate (pki sync)
+func CurrentIntermediate(cliDir, name string) (intermediate, root []byte, err error) {
+	if intermediate, err = os.ReadFile(filepath.Join(intermediateDir(cliDir, name), caName+crtExt)); err != nil {
+		return nil, nil, fmt.Errorf("failed to read the intermediate %s: %w", name, err)
+	}
+	if root, err = os.ReadFile(filepath.Join(cliDir, CLICADir, rootName+crtExt)); err != nil {
+		return nil, nil, fmt.Errorf("the root is not in %s: only the cli that created the CA (pki init or "+
+			"bootstrap) has it: %w", filepath.Join(cliDir, CLICADir), err)
+	}
+	return intermediate, root, nil
+}

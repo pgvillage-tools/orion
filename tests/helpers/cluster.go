@@ -906,3 +906,9 @@ func (tc *Cluster) Probe(ctx context.Context, args ...string) (string, int) {
 	return tc.runCLI(ctx, nil, nil, nil,
 		append([]string{"probe", "--probe-port", strconv.Itoa(apiProbeInternalPort)}, args...)...)
 }
+
+// CLIWithCA runs orion-cli with args like CLI, in a container that also has the CA of the cli (with its keys,
+// encrypted with the passphrase), e.g. for the pki renew commands
+func (tc *Cluster) CLIWithCA(ctx context.Context, args ...string) (string, int) {
+	return tc.runCLI(ctx, nil, tc.cliFilesWithCA(), nil, args...)
+}

@@ -16,6 +16,8 @@ package cli_test
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -61,6 +63,28 @@ var _ = Describe("several apis for one cluster: joining the PKI of the first api
 		Ω(code).To(Equal(0), out)
 		_, _, err := tc.APIClient.GetClusterSpec()
 		Ω(err).NotTo(HaveOccurred(), "the first api reads the cluster the second one created")
+	})
+	It("lists both apis, published in the store", func(ctx context.Context) {
+		Eventually(func(g Gomega) string {
+			out, code := tc.CLI(ctx, "apis")
+			g.Ω(code).To(Equal(0), out)
+			return out
+		}).WithContext(ctx).WithTimeout(time.Minute).WithPolling(2 * time.Second).Should(And(
+			ContainSubstring(fmt.Sprintf("api:%d", helpers.APIInternalPort)),
+			ContainSubstring(fmt.Sprintf("api2:%d", helpers.APIInternalPort))))
+	})
+	It("renews the certificates of both apis with pki renew api --all", func(ctx context.Context) {
+		out, code := tc.CLIWithCA(ctx, "pki", "renew", "api", "--all")
+		Ω(code).To(Equal(0), out)
+		Ω(out).To(ContainSubstring(fmt.Sprintf("in the api at api:%d", helpers.APIInternalPort)))
+		Ω(out).To(ContainSubstring(fmt.Sprintf("in the api at api2:%d", helpers.APIInternalPort)))
+	})
+	It("gives a new api client intermediate to both apis", func(ctx context.Context) {
+		out, code := tc.CLIWithCA(ctx, "pki", "renew", "intermediate", "api-clients")
+		Ω(code).To(Equal(0), out)
+		Ω(out).To(ContainSubstring(fmt.Sprintf("The api at api2:%d accepts client certificates of 2",
+			helpers.APIInternalPort)))
+		Ω(out).To(ContainSubstring("The api accepts the new client certificate"))
 	})
 	It("refuses a new PKI on a third api: it would make a second CA", func(ctx context.Context) {
 		_, probe := tc.RunExtraAPIInBootstrapMode(ctx, "api3", secret3)

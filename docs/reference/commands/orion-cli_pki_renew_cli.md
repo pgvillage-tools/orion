@@ -13,6 +13,9 @@ may have expired, but it must be signed by that intermediate.
 The private key of the intermediate is decrypted with the passphrase of the CA keys: it is read
 from --ca-passphrase-file, else from ORIONCLI_CA_PASSPHRASE, else the cli asks for it.
 
+With --all (online), the cli renews the certificate of every api of the cluster (orion-cli apis),
+each at its address, and tells which ones failed.
+
 The new certificate never outlives the intermediate: when the intermediate expires first, the cli
 warns, and the intermediate needs to be renewed.
 
