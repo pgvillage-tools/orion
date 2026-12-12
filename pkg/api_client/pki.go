@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	apiv1 "github.com/pgvillage-tools/orion/api/v1"
 	endpoints "github.com/pgvillage-tools/orion/pkg/api_endpoints"
 )
 
@@ -58,6 +59,31 @@ func (c Connection) PutAPIClientCA(ca endpoints.APIClientCA) (*endpoints.APIClie
 	}
 	var resp endpoints.APIClientCAResponse
 	code, err := c.do(http.MethodPut, endpoints.APIClientCAEndPoint, body, contentTypeJSON, &resp)
+	if err != nil {
+		return nil, code, err
+	}
+	return &resp, code, nil
+}
+
+// GetCertificateRequests returns the certificate requests of the keepers, sorted on uid
+func (c Connection) GetCertificateRequests() (list apiv1.CertificateRequests, httpCode int, err error) {
+	httpCode, err = c.Get(endpoints.CertificateRequestsEndPoint, &list)
+	return list, httpCode, err
+}
+
+// PutSignedCertificate gives the api the certificate the cli signed for the request of keeper uid
+func (c Connection) PutSignedCertificate(uid string, cert endpoints.SignedCertificate) (*apiv1.CertificateRequest,
+	int, error) {
+	ep, err := endpoints.CertificateRequestEndPoint.Specific(map[string]string{"uid": uid})
+	if err != nil {
+		return nil, httpClientError, err
+	}
+	body, err := json.Marshal(cert)
+	if err != nil {
+		return nil, httpClientError, err
+	}
+	var resp apiv1.CertificateRequest
+	code, err := c.do(http.MethodPut, ep, body, contentTypeJSON, &resp)
 	if err != nil {
 		return nil, code, err
 	}

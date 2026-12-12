@@ -369,6 +369,12 @@ func SignAPIRequest(opts SignAPIRequestOptions) (*SignedAPIRequest, error) {
 // parseAPIRequest parses the PEM encoded certificate request of the api, and checks that it is signed by its own key
 // and is for the CommonName of the api
 func parseAPIRequest(data []byte) (*x509.CertificateRequest, error) {
+	return parseRequest(data, APIServerName)
+}
+
+// parseRequest parses a PEM encoded certificate request, and checks that it is signed by its own key and is for the
+// CommonName cn
+func parseRequest(data []byte, cn string) (*x509.CertificateRequest, error) {
 	block, _ := pem.Decode(data)
 	if block == nil || block.Type != "CERTIFICATE REQUEST" {
 		return nil, errUnexpectedPEM
@@ -380,9 +386,8 @@ func parseAPIRequest(data []byte) (*x509.CertificateRequest, error) {
 	if err = request.CheckSignature(); err != nil {
 		return nil, fmt.Errorf("the certificate request isn't signed by its key: %w", err)
 	}
-	if request.Subject.CommonName != APIServerName {
-		return nil, fmt.Errorf("the certificate request is for %q, not for %s", request.Subject.CommonName,
-			APIServerName)
+	if request.Subject.CommonName != cn {
+		return nil, fmt.Errorf("the certificate request is for %q, not for %s", request.Subject.CommonName, cn)
 	}
 	return request, nil
 }
@@ -390,7 +395,14 @@ func parseAPIRequest(data []byte) (*x509.CertificateRequest, error) {
 // signAPICert returns the server certificate of the api for the key of request, with sans, signed by intermediate
 func signAPICert(request *x509.CertificateRequest, intermediate oriontls.Pair, sans []string,
 	expiry time.Duration) (*oriontls.Cert, error) {
-	subject := intermediate.Cert.Subject.SetCommonName(APIServerName)
+	return signServerCert(request, intermediate, APIServerName, sans, expiry)
+}
+
+// signServerCert returns a server certificate with CommonName cn for the key of request, with sans, signed by
+// intermediate
+func signServerCert(request *x509.CertificateRequest, intermediate oriontls.Pair, cn string, sans []string,
+	expiry time.Duration) (*oriontls.Cert, error) {
+	subject := intermediate.Cert.Subject.SetCommonName(cn)
 	cert := oriontls.Cert{
 		Subject:        &subject,
 		Expiry:         expiry,

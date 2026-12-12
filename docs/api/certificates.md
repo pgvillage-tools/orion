@@ -66,6 +66,9 @@ Root CA
 - The keys of the api and the cli certificates are not encrypted: the api and the cli use them without asking for a
   passphrase.
 - `orion-cli pki init` doesn't overwrite existing files, unless you add `--force`.
+- A third intermediate, `postgres`, signs the server certificates of PostgreSQL. `orion-cli pki sign` creates it
+  (signed by the root, in `ca/postgres`) the first time it signs: see
+  [PostgreSQL TLS](../operations/postgres-tls.md#certificates-from-orion).
 
 ### Options
 

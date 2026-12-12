@@ -203,6 +203,17 @@ client certificate with the common name `orion-cli`) can call them; others get 4
 
 The PEM data is base64 encoded in the JSON, like every `[]byte`.
 
+### The certificates of PostgreSQL
+
+Every keeper makes its own private key and puts a certificate request in the store; the cli signs the pending ones
+with the postgres intermediate (see [PostgreSQL TLS](../operations/postgres-tls.md)). The api only checks and stores
+the certificates: it has no CA key.
+
+| Method and path | What it does | Answer | cli |
+|-----------------|--------------|--------|-----|
+| `GET /v1/pki/certificates` | The certificate requests of the keepers, sorted on `uid`: `request` (PEM), `requestTime`, and once signed `chain`, `root` and `signTime` | 200; an empty list with the kubernetes backend | `pki sign` |
+| `PUT /v1/pki/certificates/{uid}` | Takes the certificate for the request of keeper `uid`: `{"request": <PEM>, "chain": <PEM>, "root": <PEM>}`, with the request it signed. The api checks that the certificate is a server certificate `orion-postgres` for the key of the request, signed by the `postgres` intermediate of the root of the cluster, and stores it for the keeper. Only the cli can call it. | 200 with the request; 400 for a certificate that doesn't fit; 404 without a request; 409 when the keeper made a new request in the meantime; 501 with the kubernetes backend | `pki sign` |
+
 ## Bootstrap
 
 In bootstrap mode, the api port has a self-signed certificate, doesn't ask for a client certificate, and only has

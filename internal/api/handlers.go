@@ -89,6 +89,7 @@ func (h *Handlers) Routes() []Route {
 	routes = append(routes, h.BootstrapConfirmRoutes()...)
 	routes = append(routes, h.APICertificateRoutes()...)
 	routes = append(routes, h.APIsRoutes()...)
+	routes = append(routes, h.CertificateRequestsRoutes()...)
 	return routes
 }
 

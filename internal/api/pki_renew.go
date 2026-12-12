@@ -82,7 +82,7 @@ func (h *Handlers) APICertificateRoutes() []Route {
 func onlyCLI(w http.ResponseWriter, r *http.Request) bool {
 	identity, ok := auth.FromContext(r.Context())
 	if !ok || identity.Name != pki.CLIClientName {
-		endpoints.WriteProblem(w, http.StatusForbidden, "only "+pki.CLIClientName+" can renew the api certificate")
+		endpoints.WriteProblem(w, http.StatusForbidden, "only "+pki.CLIClientName+" can do this")
 		return false
 	}
 	return true

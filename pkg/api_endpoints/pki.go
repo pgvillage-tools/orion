@@ -83,3 +83,25 @@ type APIClientCAIntermediate struct {
 	// NotAfter is its expiry
 	NotAfter time.Time `json:"notAfter"`
 }
+
+// The endpoints of the certificates of PostgreSQL (#326): the keepers put their certificate requests in the store,
+// the cli signs them with the postgres intermediate. Only the cli can sign.
+const (
+	// CertificateRequestsEndPoint lists the certificate requests of the keepers, pending and signed (GET, returns
+	// apiv1.CertificateRequests)
+	CertificateRequestsEndPoint EndPoint = "pki/certificates"
+	// CertificateRequestEndPoint takes the signed certificate for the request of a keeper (PUT, SignedCertificate,
+	// returns the apiv1.CertificateRequest)
+	CertificateRequestEndPoint EndPoint = "pki/certificates/{uid}"
+)
+
+// SignedCertificate is sent to the CertificateRequestEndPoint
+type SignedCertificate struct {
+	// Request is the certificate request the cli signed, PEM encoded (base64 in JSON): the api refuses the
+	// certificate when the keeper made a new request in the meantime
+	Request []byte `json:"request"`
+	// Chain is the certificate followed by the postgres intermediate, PEM encoded (base64 in JSON)
+	Chain []byte `json:"chain"`
+	// Root is the root of the PKI, PEM encoded (base64 in JSON)
+	Root []byte `json:"root"`
+}
