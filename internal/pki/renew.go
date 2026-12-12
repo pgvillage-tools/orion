@@ -326,20 +326,9 @@ var errUnexpectedPEM = errors.New("no PEM encoded certificate request found")
 // request must be signed by its own key (the api has that key), and be for the CommonName of the api. The new
 // certificate keeps the names of the current one.
 func SignAPIRequest(opts SignAPIRequestOptions) (*SignedAPIRequest, error) {
-	block, _ := pem.Decode(opts.Request)
-	if block == nil || block.Type != "CERTIFICATE REQUEST" {
-		return nil, errUnexpectedPEM
-	}
-	request, err := x509.ParseCertificateRequest(block.Bytes)
+	request, err := parseAPIRequest(opts.Request)
 	if err != nil {
-		return nil, fmt.Errorf("invalid certificate request: %w", err)
-	}
-	if err = request.CheckSignature(); err != nil {
-		return nil, fmt.Errorf("the certificate request isn't signed by its key: %w", err)
-	}
-	if request.Subject.CommonName != APIServerName {
-		return nil, fmt.Errorf("the certificate request is for %q, not for %s", request.Subject.CommonName,
-			APIServerName)
+		return nil, err
 	}
 	if opts.Current == nil {
 		return nil, errors.New("the current certificate of the api is required")
@@ -360,21 +349,8 @@ func SignAPIRequest(opts SignAPIRequestOptions) (*SignedAPIRequest, error) {
 	if err != nil {
 		return nil, err
 	}
-	subject := intermediate.Cert.Subject.SetCommonName(APIServerName)
-	cert := oriontls.Cert{
-		Subject:        &subject,
-		Expiry:         opts.LeafExpiry,
-		KeyUsage:       oriontls.DefaultKeyUsage,
-		ExtKeyUsage:    oriontls.DefaultServerExtKeyUsages,
-		AlternateNames: sans,
-	}
-	if request.PublicKeyAlgorithm == x509.RSA {
-		cert.KeyUsage |= x509.KeyUsageKeyEncipherment
-	}
-	if err = cert.Generate(); err != nil {
-		return nil, err
-	}
-	if err = cert.SignPublicKey(request.PublicKey, intermediate); err != nil {
+	cert, err := signAPICert(request, intermediate, sans, opts.LeafExpiry)
+	if err != nil {
 		return nil, err
 	}
 	renewed := cert.X509()
@@ -388,4 +364,48 @@ func SignAPIRequest(opts SignAPIRequestOptions) (*SignedAPIRequest, error) {
 		Chain: append(append([]byte{}, cert.PEM...), intermediate.Cert.PEM...),
 		SANs:  sans,
 	}, nil
+}
+
+// parseAPIRequest parses the PEM encoded certificate request of the api, and checks that it is signed by its own key
+// and is for the CommonName of the api
+func parseAPIRequest(data []byte) (*x509.CertificateRequest, error) {
+	block, _ := pem.Decode(data)
+	if block == nil || block.Type != "CERTIFICATE REQUEST" {
+		return nil, errUnexpectedPEM
+	}
+	request, err := x509.ParseCertificateRequest(block.Bytes)
+	if err != nil {
+		return nil, fmt.Errorf("invalid certificate request: %w", err)
+	}
+	if err = request.CheckSignature(); err != nil {
+		return nil, fmt.Errorf("the certificate request isn't signed by its key: %w", err)
+	}
+	if request.Subject.CommonName != APIServerName {
+		return nil, fmt.Errorf("the certificate request is for %q, not for %s", request.Subject.CommonName,
+			APIServerName)
+	}
+	return request, nil
+}
+
+// signAPICert returns the server certificate of the api for the key of request, with sans, signed by intermediate
+func signAPICert(request *x509.CertificateRequest, intermediate oriontls.Pair, sans []string,
+	expiry time.Duration) (*oriontls.Cert, error) {
+	subject := intermediate.Cert.Subject.SetCommonName(APIServerName)
+	cert := oriontls.Cert{
+		Subject:        &subject,
+		Expiry:         expiry,
+		KeyUsage:       oriontls.DefaultKeyUsage,
+		ExtKeyUsage:    oriontls.DefaultServerExtKeyUsages,
+		AlternateNames: sans,
+	}
+	if request.PublicKeyAlgorithm == x509.RSA {
+		cert.KeyUsage |= x509.KeyUsageKeyEncipherment
+	}
+	if err := cert.Generate(); err != nil {
+		return nil, err
+	}
+	if err := cert.SignPublicKey(request.PublicKey, intermediate); err != nil {
+		return nil, err
+	}
+	return &cert, nil
 }

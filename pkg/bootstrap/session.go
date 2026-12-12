@@ -122,6 +122,25 @@ func (s *Session) Stored(ctx context.Context) error {
 	return err
 }
 
+// JoinRequest asks the api to join the PKI of another api: it makes its key and returns its certificate request,
+// with the names it detects and sans (extra names for its certificate)
+func (s *Session) JoinRequest(ctx context.Context, sans []string) ([]byte, error) {
+	var resp endpoints.BootstrapJoinRequestResponse
+	if _, err := s.post(ctx, endpoints.BootstrapJoinRequestEndPoint,
+		endpoints.BootstrapJoinRequestRequest{SANs: sans}, &resp); err != nil {
+		return nil, err
+	}
+	return resp.Request, nil
+}
+
+// Join sends the signed certificate of the api with the root and the client CA: the api stores them and switches to
+// normal mode
+func (s *Session) Join(ctx context.Context, join endpoints.BootstrapJoin) error {
+	var resp endpoints.BootstrapStatusResponse
+	_, err := s.post(ctx, endpoints.BootstrapJoinEndPoint, join, &resp)
+	return err
+}
+
 // ProblemError is the error of a request that the api answered with a problem
 type ProblemError struct {
 	Endpoint endpoints.EndPoint

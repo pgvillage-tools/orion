@@ -198,6 +198,27 @@ orion-cli bootstrap --host orion-api.example.com --api-san orion.example.com
 - `orion-cli bootstrap` takes the same subject options as `pki init` (`--org`, `--country`, `--state` and
   `--locality`). The api puts that subject on all certificates, and the cli checks it did.
 - The secret can be used once, and is valid for `--bootstrap-secret-ttl` (24 hours) from the start of bootstrap mode.
+
+### Several apis
+
+Every api of a cluster starts the same way, in bootstrap mode with a secret of its own. Bootstrap the first one as
+above; bootstrap every other one with `--join`, from the cli that has the CA keys:
+
+```bash
+export ORIONCLI_BOOTSTRAP_SECRET=...   # the secret of this api
+orion-cli bootstrap --join --host orion-api2.example.com --api-san orion.example.com
+# Passphrase for the CA keys:
+# The api proved that it has the bootstrap secret
+# Signed the certificate of the api, for orion-api2, 10.0.0.12, ..., orion.example.com
+# The api is in normal mode with a certificate of the PKI of the cluster: the join is done
+```
+
+- The api makes its own key and gets a certificate signed by the server intermediate: no CA key leaves the cli, and
+  the cli keeps the files it has.
+- The api checks that the root is the one of the cluster: the first api claimed it in the store. A plain
+  `orion-cli bootstrap` against another api is refused, since it would make a second CA. See
+  [Several apis](bootstrap-design.md#several-apis).
+- The cli uses every api with the same client certificate.
   The api keeps it (and its expiry) across restarts until it is used up or expired; a generated secret is stored in
   `<pki-dir>/bootstrap-state.json` (mode `0600`) for that.
 - After 5 wrong secrets within a minute, the api refuses bootstrap requests for the rest of that minute.
