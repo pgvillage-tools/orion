@@ -65,6 +65,12 @@ const (
 	// BootstrapStoredEndPoint tells the api that the cli stored the archive (POST, no body): the api stores its own
 	// certificate and switches to normal mode (BootstrapStatusResponse)
 	BootstrapStoredEndPoint EndPoint = "bootstrap/stored"
+	// BootstrapJoinRequestEndPoint starts a join, after the proofs (POST, BootstrapJoinRequestRequest): the api makes
+	// its key and returns a certificate request (BootstrapJoinRequestResponse). Only when another api has the PKI.
+	BootstrapJoinRequestEndPoint EndPoint = "bootstrap/join/request"
+	// BootstrapJoinEndPoint takes the signed certificate, the root and the client CA (POST, BootstrapJoin): the api
+	// checks them, stores them and switches to normal mode (BootstrapStatusResponse)
+	BootstrapJoinEndPoint EndPoint = "bootstrap/join"
 )
 
 // BootstrapConfirmEndPoint is in normal mode, with mTLS: the cli confirms that its client certificate works (POST, no
@@ -139,7 +145,32 @@ type BootstrapArchive struct {
 	SealedKeys []byte `json:"sealedKeys"`
 }
 
-// BootstrapStatusResponse is returned by the BootstrapStoredEndPoint and the BootstrapConfirmEndPoint
+// BootstrapJoinRequestRequest is sent to the BootstrapJoinRequestEndPoint
+type BootstrapJoinRequestRequest struct {
+	// SANs are extra names or addresses for the api certificate, on top of the ones the api detects
+	SANs []string `json:"sans,omitempty"`
+	// KeyAlgorithm is the algorithm of the new key (the default of the api when empty)
+	KeyAlgorithm string `json:"keyAlgorithm,omitempty"`
+}
+
+// BootstrapJoinRequestResponse is returned by the BootstrapJoinRequestEndPoint
+type BootstrapJoinRequestResponse struct {
+	// Request is the certificate request of the api, PEM encoded, with the names for its certificate
+	Request []byte `json:"request"`
+}
+
+// BootstrapJoin is sent to the BootstrapJoinEndPoint
+type BootstrapJoin struct {
+	// Chain is the certificate of the api followed by the server intermediate, PEM encoded
+	Chain []byte `json:"chain"`
+	// Root is the root of the PKI, PEM encoded
+	Root []byte `json:"root"`
+	// ClientCA is the api client intermediate (and the one it replaced, while that is valid), PEM encoded
+	ClientCA []byte `json:"clientCA"`
+}
+
+// BootstrapStatusResponse is returned by the BootstrapStoredEndPoint, the BootstrapJoinEndPoint and the
+// BootstrapConfirmEndPoint
 type BootstrapStatusResponse struct {
 	// Status is BootstrapStatusStored or BootstrapStatusConfirmed
 	Status string `json:"status"`
@@ -148,6 +179,8 @@ type BootstrapStatusResponse struct {
 const (
 	// BootstrapStatusStored is the status after the BootstrapStoredEndPoint: the api switches to normal mode
 	BootstrapStatusStored = "stored"
+	// BootstrapStatusJoined is the status after the BootstrapJoinEndPoint: the api switches to normal mode
+	BootstrapStatusJoined = "joined"
 	// BootstrapStatusConfirmed is the status after the BootstrapConfirmEndPoint: the api deleted the archive
 	BootstrapStatusConfirmed = "confirmed"
 )

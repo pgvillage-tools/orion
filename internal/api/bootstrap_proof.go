@@ -16,6 +16,7 @@ package api
 
 import (
 	"context"
+	"crypto"
 	"crypto/rand"
 	"encoding/base32"
 	"encoding/json"
@@ -137,6 +138,8 @@ type bootstrapSession struct {
 	// chain and archive are the certificates and the archive handed out on this connection, until the cli stored it
 	chain   *oriontls.Chain
 	archive *endpoints.BootstrapArchive
+	// joinKey is the private key of the last certificate request of a join on this connection
+	joinKey crypto.Signer
 }
 
 // newBootstrapper returns a bootstrapper with secret, which expires after ttl
@@ -250,6 +253,8 @@ func (h *Handlers) BootstrapRoutes() []Route {
 		{endpoints.BootstrapProofEndPoint.Route(endpoints.MethodPost), h.BootstrapProofHandler},
 		{endpoints.BootstrapArchiveEndPoint.Route(endpoints.MethodPost), h.BootstrapArchiveHandler},
 		{endpoints.BootstrapStoredEndPoint.Route(endpoints.MethodPost), h.BootstrapStoredHandler},
+		{endpoints.BootstrapJoinRequestEndPoint.Route(endpoints.MethodPost), h.BootstrapJoinRequestHandler},
+		{endpoints.BootstrapJoinEndPoint.Route(endpoints.MethodPost), h.BootstrapJoinHandler},
 	}
 }
 
