@@ -119,6 +119,28 @@ func (s *Sentinel) setSentinelInfo(ctx context.Context, ttl time.Duration) error
 	return s.e.SetSentinelInfo(ctx, sentinelInfo, ttl)
 }
 
+// maxUnchangedWriteInterval is how long the leader goes without writing cluster data that didn't change: the last
+// healthy times of the keepers in the store are at most this old (they matter for deadKeeperRemovalInterval only)
+const maxUnchangedWriteInterval = time.Minute
+
+// clusterDataUnchanged returns whether newcd is cd, apart from the last healthy times of the keepers, which every check
+// moves on: then the leader needn't write it (#485)
+func clusterDataUnchanged(cd, newcd *cluster.Data) bool {
+	compared := newcd.DeepCopy()
+	for uid, k := range compared.Keepers {
+		if prev, ok := cd.Keepers[uid]; ok && k.Status.Healthy == prev.Status.Healthy {
+			k.Status.LastHealthyTime = prev.Status.LastHealthyTime
+		}
+	}
+	return reflect.DeepEqual(cd, compared)
+}
+
+// skipWrite returns whether the leader skips writing newcd: it is cd apart from the last healthy times, and the last
+// write is less than maxUnchangedWriteInterval ago
+func (s *Sentinel) skipWrite(cd, newcd *cluster.Data, now time.Time) bool {
+	return !s.lastWrite.IsZero() && now.Sub(s.lastWrite) < maxUnchangedWriteInterval && clusterDataUnchanged(cd, newcd)
+}
+
 func (s *Sentinel) updateChangeTimes(cd, newcd *cluster.Data) {
 	newcd.ChangeTime = time.Now()
 
@@ -163,6 +185,9 @@ type Sentinel struct {
 	end      chan bool
 
 	lastLeadershipCount uint
+	// lastWrite is when this sentinel, as the leader, last wrote the cluster data (zero after (re)gaining the
+	// leadership: the first check always writes)
+	lastWrite time.Time
 
 	updateMutex sync.Mutex
 	leader      bool
@@ -351,6 +376,7 @@ func (s *Sentinel) clusterSentinelCheck(ctx context.Context) {
 	// if this is the first check after (re)gaining leadership reset all
 	// the internal timers
 	if firstRun {
+		s.lastWrite = time.Time{}
 		s.keeperErrorTimers = map[string]int64{}
 		s.dbErrorTimers = map[string]int64{}
 		s.dbNotIncreasingXLogPos = map[string]int64{}
@@ -375,9 +401,15 @@ func (s *Sentinel) clusterSentinelCheck(ctx context.Context) {
 	logger.Debug().Any(logKeyNewCD, spew.Sdump(newcd)).Msg("newcd dump after updateCluster")
 
 	if newcd != nil {
-		s.updateChangeTimes(cd, newcd)
-		if _, err := e.AtomicPutClusterData(ctx, newcd, prevCDPair); err != nil {
-			logger.Error().AnErr(logging.KeyErr, err).Msg("error saving clusterdata")
+		if s.skipWrite(cd, newcd, time.Now()) {
+			logger.Debug().Msg("the cluster data didn't change: not written")
+		} else {
+			s.updateChangeTimes(cd, newcd)
+			if _, err := e.AtomicPutClusterData(ctx, newcd, prevCDPair); err != nil {
+				logger.Error().AnErr(logging.KeyErr, err).Msg("error saving clusterdata")
+			} else {
+				s.lastWrite = time.Now()
+			}
 		}
 	}
 
