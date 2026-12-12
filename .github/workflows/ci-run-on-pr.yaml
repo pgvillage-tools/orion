@@ -378,13 +378,6 @@ jobs:
     needs:
       - codechanges
     if: ${{ needs.codechanges.outputs.e2e == 'true' }}
-    strategy:
-      matrix:
-        image:
-          - api
-          - proxy
-          - sentinel
-          - cli
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -392,27 +385,26 @@ jobs:
         id: buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
+      # api, proxy, sentinel and cli in one job, built in parallel: one runner instead of four (#486)
       - name: Build images
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
+          files: .github/e2e-images.docker-bake.hcl
           load: true
-          context: .
-          file: ./Dockerfile.${{ matrix.image }}
-          push: false
-          cache-from: type=gha,scope=${{ matrix.image }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
-          platforms: linux/amd64
-          # the e2e tests use <image>:latest
-          tags: ${{ matrix.image }}:latest
 
-      - name: Save image to tar
-        run: docker save ${{ matrix.image }} > ${{ matrix.image }}.tar
+      - name: Save images to tar
+        run: |
+          mkdir -p images
+          for image in api proxy sentinel cli; do
+            docker save "${image}" > "images/${image}.tar"
+          done
 
+      # one artifact with the four images; the e2e jobs download every *-image artifact
       - name: Upload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ matrix.image }}-image
-          path: ${{ matrix.image }}.tar
+          name: e2e-other-image
+          path: images/*.tar
 
   # One job per e2e suite (a directory in tests) and PostgreSQL version. The system suite runs on every PostgreSQL
   # version that is tested; the cli suite tests orion-cli, not PostgreSQL, so it runs on the newest version only.
