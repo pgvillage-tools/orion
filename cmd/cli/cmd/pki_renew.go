@@ -50,6 +50,9 @@ may have expired, but it must be signed by that intermediate.
 The private key of the intermediate is decrypted with the passphrase of the CA keys: it is read
 from --ca-passphrase-file, else from ORIONCLI_CA_PASSPHRASE, else the cli asks for it.
 
+With --all (online), the cli renews the certificate of every api of the cluster (orion-cli apis),
+each at its address, and tells which ones failed.
+
 The new certificate never outlives the intermediate: when the intermediate expires first, the cli
 warns, and the intermediate needs to be renewed.`,
 }
@@ -77,6 +80,9 @@ one in --api-dir, when there is one), and gets localhost, 127.0.0.1, ::1, the co
 The private key of the intermediate is decrypted with the passphrase of the CA keys: it is read
 from --ca-passphrase-file, else from ORIONCLI_CA_PASSPHRASE, else the cli asks for it.
 
+With --all (online), the cli renews the certificate of every api of the cluster (orion-cli apis),
+each at its address, and tells which ones failed.
+
 The new certificate never outlives the intermediate: when the intermediate expires first, the cli
 warns, and the intermediate needs to be renewed.`,
 }
@@ -101,6 +107,12 @@ Online (without --api-dir), on the api, without a restart:
 
 The api must have a valid certificate, and the cli must be able to log in. The cli only stores the
 new intermediate after the api took it: when a step fails, run the command again.
+
+With several apis (orion-cli apis), the cli then updates the other ones too: server renews the
+certificate of every api that isn't signed by the new intermediate yet; api-clients gives every api
+the new intermediate before the cli renews its own client certificate. When an api misses it, the
+cli keeps its client certificate: run orion-cli pki sync once that api is reachable, and then
+orion-cli pki renew cli.
 
 Offline (with --api-dir):
 
@@ -161,6 +173,7 @@ var (
 		renewFlags
 		apiDir  string
 		apiSANs []string
+		all     bool
 	}
 	pkiRenewIntermediateOpts struct {
 		renewFlags
@@ -174,6 +187,8 @@ func init() {
 	pkiRenewCLIOpts.add(cmdPKIRenewCLI)
 	pkiRenewAPIOpts.add(cmdPKIRenewAPI)
 	flags := cmdPKIRenewAPI.Flags()
+	flags.BoolVar(&pkiRenewAPIOpts.all, "all", false,
+		"renew online the certificate of every api of the cluster (orion-cli apis), not only the one of --host")
 	flags.StringVar(&pkiRenewAPIOpts.apiDir, "api-dir", "",
 		"renew offline: directory to write the api files to (default: renew online, on the api)")
 	flags.StringSliceVar(&pkiRenewAPIOpts.apiSANs, "api-san", nil,
@@ -231,7 +246,10 @@ func runPKIRenewAPI(c *cobra.Command, _ []string) error {
 		return err
 	}
 	if pkiRenewAPIOpts.apiDir == "" {
-		return renewAPIOnline(c, files, host, sans, validity, algorithm, passphrase, nil)
+		if pkiRenewAPIOpts.all {
+			return renewAllAPIsOnline(c, files, validity, algorithm, passphrase)
+		}
+		return renewAPIOnline(c, files, host, viper.GetUint16(flagPort), sans, validity, algorithm, passphrase, nil)
 	}
 	apiDir, err := pki.ExpandHome(pkiRenewAPIOpts.apiDir)
 	if err != nil {
@@ -269,8 +287,9 @@ func renewAPIOffline(c *cobra.Command, cliDir, apiDir string, extraSANs []string
 
 // trustedAPICertificate returns the certificate the api at host serves with, after checking it against the root of
 // the cli
-func trustedAPICertificate(c *cobra.Command, files pki.TLSFiles, host string) (*x509.Certificate, error) {
-	address := net.JoinHostPort(host, strconv.Itoa(int(viper.GetUint16(flagPort))))
+func trustedAPICertificate(c *cobra.Command, files pki.TLSFiles, host string, port uint16) (*x509.Certificate,
+	error) {
+	address := net.JoinHostPort(host, strconv.Itoa(int(port)))
 	peer, err := apiCertificates(c.Context(), address, host, viper.GetDuration(flagTimeout))
 	if err != nil {
 		return nil, fmt.Errorf("failed to get the certificate of the api at %s: %w", address, err)
@@ -294,16 +313,17 @@ func trustedAPICertificate(c *cobra.Command, files pki.TLSFiles, host string) (*
 	return peer[0], nil
 }
 
-// renewAPIOnline renews the certificate of the api on the api: the api makes the key and a certificate request, the
-// cli signs it, and the api serves with the new certificate. With intermediate, the cli signs with that new server
-// intermediate, and stores it once the api took the certificate.
-func renewAPIOnline(c *cobra.Command, files pki.TLSFiles, host string, sans []string, validity time.Duration,
-	algorithm oriontls.KeyAlgorithm, passphrase []byte, intermediate *pki.PreparedIntermediate) error {
-	current, err := trustedAPICertificate(c, files, host)
+// renewAPIOnline renews the certificate of the api on host and port on the api: the api makes the key and a
+// certificate request, the cli signs it, and the api serves with the new certificate. With intermediate, the cli signs
+// with that new server intermediate, and stores it once the api took the certificate.
+func renewAPIOnline(c *cobra.Command, files pki.TLSFiles, host string, port uint16, sans []string,
+	validity time.Duration, algorithm oriontls.KeyAlgorithm, passphrase []byte,
+	intermediate *pki.PreparedIntermediate) error {
+	current, err := trustedAPICertificate(c, files, host, port)
 	if err != nil {
 		return err
 	}
-	apiClient, err := defaultAPIClient()
+	apiClient, err := newAPIClient(host, port)
 	if err != nil {
 		return err
 	}
@@ -337,7 +357,7 @@ func renewAPIOnline(c *cobra.Command, files pki.TLSFiles, host string, sans []st
 	}
 	// a new connection must get the new certificate
 	apiClient.CloseIdleConnections()
-	serving, err := trustedAPICertificate(c, files, host)
+	serving, err := trustedAPICertificate(c, files, host, port)
 	if err != nil {
 		return fmt.Errorf("the api took the new certificate, but: %w", err)
 	}
@@ -345,8 +365,7 @@ func renewAPIOnline(c *cobra.Command, files pki.TLSFiles, host string, sans []st
 		return fmt.Errorf("the api took the new certificate (serial %x), but serves with serial %x",
 			signed.Renewed.SerialNumber, serving.SerialNumber)
 	}
-	printRenewed("api certificate", "the api at "+net.JoinHostPort(host, strconv.Itoa(int(viper.GetUint16(flagPort)))),
-		&signed.RenewResult)
+	printRenewed("api certificate", "the api at "+net.JoinHostPort(host, strconv.Itoa(int(port))), &signed.RenewResult)
 	stdout("Names on the certificate: %s", strings.Join(signed.SANs, ", "))
 	stdout("The api serves new connections with it; its private key never left the api")
 	return nil
@@ -444,7 +463,7 @@ func renewIntermediateOnline(c *cobra.Command, files pki.TLSFiles, opts pki.Rene
 	host := apiHost(c)
 	if opts.Name == pki.ServerIntermediate {
 		// before anything changes: the api must have a valid certificate of this CA
-		if _, err := trustedAPICertificate(c, files, host); err != nil {
+		if _, err := trustedAPICertificate(c, files, host, viper.GetUint16(flagPort)); err != nil {
 			return err
 		}
 		prepared, err := pki.PrepareIntermediate(opts)
@@ -452,11 +471,13 @@ func renewIntermediateOnline(c *cobra.Command, files pki.TLSFiles, opts pki.Rene
 			return fmt.Errorf("failed to renew the intermediate %s: %w", opts.Name, err)
 		}
 		sans := append([]string{host}, pkiRenewIntermediateOpts.apiSANs...)
-		if err = renewAPIOnline(c, files, host, sans, leafValidity, algorithm, passphrase, prepared); err != nil {
+		if err = renewAPIOnline(c, files, host, viper.GetUint16(flagPort), sans, leafValidity, algorithm, passphrase,
+			prepared); err != nil {
 			return err
 		}
 		printIntermediate(opts.CLIDir, opts.Name, &prepared.Result)
-		return nil
+		// the other apis of the cluster still serve with a certificate of the old intermediate
+		return renewOtherAPIs(c, files, prepared.Renewed.Cert.X509(), leafValidity, algorithm, passphrase)
 	}
 
 	apiClient, err := defaultAPIClient()
@@ -483,6 +504,13 @@ func renewIntermediateOnline(c *cobra.Command, files pki.TLSFiles, opts pki.Rene
 	printIntermediate(opts.CLIDir, opts.Name, &prepared.Result)
 	stdout("The api accepts client certificates of %d api client intermediate(s) now, the new one first",
 		len(resp.Intermediates))
+	// the other apis of the cluster, before the cli gets a client certificate of the new intermediate: an api that
+	// misses it would refuse that certificate, also for the retry with pki sync
+	if err = pushClientCA(apiClient, endpoints.APIClientCA{Intermediate: prepared.Renewed.Cert.PEM,
+		Root: prepared.RootPEM}); err != nil {
+		return fmt.Errorf("%w; the client certificate of the cli isn't renewed yet: once every api has the new "+
+			"intermediate (orion-cli pki sync), run orion-cli pki renew cli", err)
+	}
 	cliResult, err := pki.RenewCLI(pki.RenewCLIOptions{
 		CLIDir: opts.CLIDir, CAPassphrase: passphrase, LeafExpiry: leafValidity, KeyAlgorithm: algorithm,
 	})

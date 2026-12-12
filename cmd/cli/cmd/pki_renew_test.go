@@ -30,6 +30,7 @@ import (
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	apiv1 "github.com/pgvillage-tools/orion/api/v1"
 	"github.com/pgvillage-tools/orion/internal/pki"
 	endpoints "github.com/pgvillage-tools/orion/pkg/api_endpoints"
 	oriontls "github.com/pgvillage-tools/orion/pkg/tls"
@@ -199,6 +200,41 @@ var _ = Describe("pki renew api", func() {
 			Ω(leaf.NotAfter).To(BeTemporally("~", time.Now().Add(90*oriontls.Day), time.Minute))
 			Ω(api.requestsTo(http.MethodPost, "/v1/pki/api/csr")).To(HaveLen(1))
 			Ω(api.requestsTo(http.MethodPut, "/v1/pki/api/certificate")).To(HaveLen(1))
+		})
+
+		// registry lets the fake api list the apis at addresses as the apis of its cluster
+		registry := func(addresses ...string) {
+			apis := apiv1.APIsInfo{}
+			for _, a := range addresses {
+				apis = append(apis, &apiv1.APIInfo{UID: a, Address: a})
+			}
+			api.handle(endpoints.APIsEndPoint.Route(endpoints.MethodGet), func(w http.ResponseWriter, _ *http.Request) {
+				writeJSON(w, http.StatusOK, apis, "")
+			})
+		}
+
+		It("renews the certificate of every api of the cluster with --all", func() {
+			// two apis of the registry, both this fake api: one by address, one by name
+			registry("127.0.0.1:"+api.port(), "localhost:"+api.port())
+			out, _, err := api.run("pki", "renew", "api", "--all")
+			Ω(err).NotTo(HaveOccurred())
+			Ω(out).To(ContainSubstring("in the api at 127.0.0.1:" + api.port()))
+			Ω(out).To(ContainSubstring("in the api at localhost:" + api.port()))
+			Ω(api.requestsTo(http.MethodPut, "/v1/pki/api/certificate")).To(HaveLen(2))
+		})
+
+		It("tells which apis failed with --all, after renewing the others", func() {
+			registry("127.0.0.1:1", "127.0.0.1:"+api.port())
+			_, stderrOut, err := api.run("pki", "renew", "api", "--all")
+			Ω(err).To(MatchError(ContainSubstring("renewing the certificates of the apis failed on 127.0.0.1:1")))
+			Ω(stderrOut).To(ContainSubstring("The api at 127.0.0.1:1: "))
+			Ω(api.requestsTo(http.MethodPut, "/v1/pki/api/certificate")).To(HaveLen(1))
+		})
+
+		It("refuses --all without apis in the store", func() {
+			registry()
+			_, _, err := api.run("pki", "renew", "api", "--all")
+			Ω(err).To(MatchError(ContainSubstring("there are no apis in the store")))
 		})
 
 		It("fails when the api doesn't serve the new certificate", func() {
@@ -407,6 +443,67 @@ var _ = Describe("pki renew intermediate", func() {
 						Intermediates: make([]endpoints.APIClientCAIntermediate, 2),
 					}, "")
 				})
+		})
+
+		// registry lets the fake api list the apis at addresses as the apis of its cluster; it can be called again
+		var (
+			registered apiv1.APIsInfo
+			handled    *fakeAPI
+		)
+		registry := func(addresses ...string) {
+			registered = apiv1.APIsInfo{}
+			for _, a := range addresses {
+				registered = append(registered, &apiv1.APIInfo{UID: a, Address: a})
+			}
+			if handled != api {
+				handled = api
+				api.handle(endpoints.APIsEndPoint.Route(endpoints.MethodGet),
+					func(w http.ResponseWriter, _ *http.Request) {
+						writeJSON(w, http.StatusOK, registered, "")
+					})
+			}
+		}
+
+		It("renews only the apis that don't have a certificate of the new server intermediate yet", func() {
+			// the registry: this api (renewed first), and again by name: it has the new certificate already
+			registry("127.0.0.1:"+api.port(), "localhost:"+api.port())
+			_, _, err := api.run("pki", "renew", "intermediate", "server")
+			Ω(err).NotTo(HaveOccurred())
+			Ω(api.requestsTo(http.MethodPut, "/v1/pki/api/certificate")).To(HaveLen(1))
+		})
+
+		It("tells which apis it couldn't renew after a new server intermediate", func() {
+			registry("127.0.0.1:1")
+			_, _, err := api.run("pki", "renew", "intermediate", "server")
+			Ω(err).To(MatchError(ContainSubstring("orion-cli pki renew api --all")))
+			// the intermediate is stored: the api of --host took it
+			Ω(caFile(pki.ServerIntermediate, pki.PreviousIntermediateFile)).To(BeAnExistingFile())
+		})
+
+		It("gives the new api client intermediate to every api of the cluster", func() {
+			registry("127.0.0.1:"+api.port(), "localhost:"+api.port())
+			out, _, err := api.run("pki", "renew", "intermediate", "api-clients")
+			Ω(err).NotTo(HaveOccurred())
+			Ω(out).To(ContainSubstring("The api at localhost:" + api.port() + " accepts client certificates of"))
+			// the api of --host, and both apis of the registry
+			Ω(api.requestsTo(http.MethodPut, "/v1/pki/api/client-ca")).To(HaveLen(3))
+			Ω(out).To(ContainSubstring("The api accepts the new client certificate"))
+		})
+
+		It("keeps the client certificate of the cli when an api missed the new api client intermediate", func() {
+			registry("127.0.0.1:1")
+			oldCert := mustReadFile(pki.CLIFiles(cliDir).CertFile)
+			_, _, err := api.run("pki", "renew", "intermediate", "api-clients")
+			Ω(err).To(MatchError(ContainSubstring("run orion-cli pki renew cli")))
+			Ω(err).To(MatchError(ContainSubstring("failed on 127.0.0.1:1")))
+			Ω(mustReadFile(pki.CLIFiles(cliDir).CertFile)).To(Equal(oldCert))
+
+			// pki sync gives it to the apis of the registry, without a passphrase
+			registry("127.0.0.1:" + api.port())
+			out, _, err := api.run("pki", "sync")
+			Ω(err).NotTo(HaveOccurred())
+			Ω(out).To(ContainSubstring("The api at 127.0.0.1:" + api.port() + " accepts client certificates of"))
+			Ω(putClientCA.Intermediate).To(Equal(mustReadFile(caFile(pki.APIClientIntermediate, "ca.crt"))))
 		})
 
 		It("renews the server intermediate, and the api certificate on the api", func() {
