@@ -542,8 +542,9 @@ Later, each in its own PR:
 - [ ] Server and client certificates for PostgreSQL, etcd, RustFS and the other components.
 - [x] Several api instances (HA) (#327): the claim on the PKI in the store, and the join with
   `orion-cli bootstrap --join` (see [Several apis](#several-apis)).
-- [ ] The apis register in the store, so the cli can update all of them (the client CA after a renewal of the
-  intermediate, the renewal of each api certificate) (#327).
+- [x] The apis publish themselves in the store (`GET /v1/apis`, `orion-cli apis`), and the cli updates all of them:
+  the client CA after a renewal of the intermediate (`pki sync` to retry), the certificates after a renewal of the
+  server intermediate, and `pki renew api --all` (#327).
 - [ ] Kubernetes: certificates created by the cli, mounted from Secrets.
 - [ ] OIDC/OAuth authentication.
 - [ ] ML-DSA signatures, when Go and the clients support them.

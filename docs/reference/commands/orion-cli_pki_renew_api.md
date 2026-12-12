@@ -22,6 +22,9 @@ one in --api-dir, when there is one), and gets localhost, 127.0.0.1, ::1, the co
 The private key of the intermediate is decrypted with the passphrase of the CA keys: it is read
 from --ca-passphrase-file, else from ORIONCLI_CA_PASSPHRASE, else the cli asks for it.
 
+With --all (online), the cli renews the certificate of every api of the cluster (orion-cli apis),
+each at its address, and tells which ones failed.
+
 The new certificate never outlives the intermediate: when the intermediate expires first, the cli
 warns, and the intermediate needs to be renewed.
 
@@ -32,6 +35,7 @@ orion-cli pki renew api [flags]
 ### Options
 
 ```
+      --all[=true|false]            renew online the certificate of every api of the cluster (orion-cli apis), not only the one of --host
       --api-dir string              renew offline: directory to write the api files to (default: renew online, on the api)
       --api-san strings             extra name or ip address for the api certificate (can be repeated)
       --ca-passphrase-file string   file with the passphrase for the CA keys (- for stdin; default: ORIONCLI_CA_PASSPHRASE, else a prompt)

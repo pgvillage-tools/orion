@@ -199,6 +199,17 @@ orion-cli bootstrap --host orion-api.example.com --api-san orion.example.com
 - `orion-cli bootstrap` takes the same subject options as `pki init` (`--org`, `--country`, `--state` and
   `--locality`). The api puts that subject on all certificates, and the cli checks it did.
 - The secret can be used once, and is valid for `--bootstrap-secret-ttl` (24 hours) from the start of bootstrap mode.
+  The api keeps it (and its expiry) across restarts until it is used up or expired; a generated secret is stored in
+  `<pki-dir>/bootstrap-state.json` (mode `0600`) for that.
+- After 5 wrong secrets within a minute, the api refuses bootstrap requests for the rest of that minute.
+- When the last step (the confirmation) failed, run `orion-cli bootstrap confirm`. When the cli lost its files before it
+  confirmed, restart the api with `--rebootstrap` to start over; after the confirmation, `--rebootstrap` changes
+  nothing.
+- The api creates `--pki-dir` when it doesn't exist, only accessible by its owner (`0700`), and the missing parents
+  like `mkdir -p` (`0755`): other services, like a keeper running as `postgres`, can keep their directories next to it.
+- The api needs to write to `--pki-dir`: in a container, mount a writable volume owned by uid 1000, not a read-only
+  directory or a Kubernetes Secret. Bootstrap the first api of a cluster like this; the others join it
+  (see below).
 
 ### Several apis
 
@@ -220,16 +231,12 @@ orion-cli bootstrap --join --host orion-api2.example.com --api-san orion.example
   `orion-cli bootstrap` against another api is refused, since it would make a second CA. See
   [Several apis](bootstrap-design.md#several-apis).
 - The cli uses every api with the same client certificate.
-  The api keeps it (and its expiry) across restarts until it is used up or expired; a generated secret is stored in
-  `<pki-dir>/bootstrap-state.json` (mode `0600`) for that.
-- After 5 wrong secrets within a minute, the api refuses bootstrap requests for the rest of that minute.
-- When the last step (the confirmation) failed, run `orion-cli bootstrap confirm`. When the cli lost its files before it
-  confirmed, restart the api with `--rebootstrap` to start over; after the confirmation, `--rebootstrap` changes
-  nothing.
-- The api creates `--pki-dir` when it doesn't exist, only accessible by its owner (`0700`), and the missing parents
-  like `mkdir -p` (`0755`): other services, like a keeper running as `postgres`, can keep their directories next to it.
-- The api needs to write to `--pki-dir`: in a container, mount a writable volume owned by uid 1000, not a read-only
-  directory or a Kubernetes Secret. Bootstrap mode supports one api instance.
+- `orion-cli apis` lists the apis of the cluster: every api publishes where clients reach it (`--advertise-address`)
+  in the store. Give every api an address the cli can reach.
+- The cli keeps every api up to date: `pki renew intermediate api-clients` gives the new api client intermediate to
+  every api before it renews its own client certificate, `pki renew intermediate server` renews the certificate of
+  every api that isn't signed by the new intermediate yet, and `pki renew api --all` renews the certificate of every
+  api. When an api was unreachable, `orion-cli pki sync` gives it the current api client intermediate later.
 
 ### Probe port
 

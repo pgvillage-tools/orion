@@ -895,3 +895,9 @@ func (tc *Cluster) BootstrapOn(ctx context.Context, alias, secret string) (strin
 	return tc.runCLI(ctx, map[string]string{"ORIONCLI_BOOTSTRAP_SECRET": secret}, nil, nil,
 		"bootstrap", "--host", alias, "--api-san", alias)
 }
+
+// CLIWithCA runs orion-cli with args like CLI, in a container that also has the CA of the cli (with its keys,
+// encrypted with the passphrase), e.g. for the pki renew commands
+func (tc *Cluster) CLIWithCA(ctx context.Context, args ...string) (string, int) {
+	return tc.runCLI(ctx, nil, tc.cliFilesWithCA(), nil, args...)
+}
