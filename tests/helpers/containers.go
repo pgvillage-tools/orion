@@ -268,7 +268,7 @@ func runAPI(
 	// shorter than APITimeout (the client), so a store that doesn't respond gives a 500 and not a client timeout;
 	// long enough for the first call to etcd after the api starts
 	envSettings["ORIONAPI_STORE_TIMEOUT"] = APIStoreTimeout.String()
-	// where the cli reaches it, in the registry of the apis: its alias on the network (the hostname is the container id)
+	// where the cli reaches it, in the registry of the apis: its alias on the network (the hostname is the container)
 	if names := aliasses[nw.Name]; len(names) > 0 {
 		envSettings["ORIONAPI_ADVERTISE_ADDRESS"] = names[0]
 	}
