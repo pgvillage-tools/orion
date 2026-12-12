@@ -110,8 +110,8 @@ jobs:
               e2e=true
             fi
           fi
-          # The merge queue tests the oldest and the newest PostgreSQL version: a PR that changes keeper or PostgreSQL
-          # code already tested all versions, and main tests all versions after the merge
+          # The merge queue doesn't test all PostgreSQL versions: a PR that changes keeper or PostgreSQL code already
+          # tested all versions, and main tests all versions after the merge
           if [ "${EVENT}" = merge_group ]; then
             all_pg=false
           fi
@@ -119,10 +119,13 @@ jobs:
           if [ "${DRAFT}" = true ]; then
             e2e=false
           fi
-          # PRs and the merge queue test the oldest and the newest PostgreSQL version, unless keeper or PostgreSQL code
-          # changed (PRs), or on main
+          # PRs test the oldest and the newest PostgreSQL version, unless keeper or PostgreSQL code changed (then all);
+          # main tests all versions. The merge queue tests the newest only: the PR already tested the same changes on
+          # both, and the queue only checks that the PRs work together (#486)
           if [ "${all_pg}" = true ]; then
             pgversions='["14","15","16","17","18"]'
+          elif [ "${EVENT}" = merge_group ]; then
+            pgversions='["18"]'
           else
             pgversions='["14","18"]'
           fi
