@@ -103,13 +103,17 @@ func (tc *Cluster) Start(ctx context.Context, numKeepers int) {
 	tc.StartWithSpec(ctx, numKeepers, DefaultSpec())
 }
 
-// DefaultSpec returns the spec Start creates a test cluster with: a new cluster, with the defaults of orion
+// DefaultSpec returns the spec Start creates a test cluster with: a new cluster, with the defaults of orion apart from
+// a shorter sleepInterval
 func DefaultSpec() *apiv1.Spec {
 	return &apiv1.Spec{
 		DefaultSUReplAccessMode: util.ToPtr(apiv1.SUReplAccessAll),
 		PGParameters:            apiv1.PGParameters{},
 		PGHBA:                   []string{},
 		InitMode:                util.ToPtr(apiv1.New),
+		// the sentinel and the keepers check every 2 seconds instead of 5: starting a cluster and a failover take
+		// many checks, so this saves about a third of the run time of the suite (#486)
+		SleepInterval: &apiv1.Duration{Duration: 2 * time.Second},
 	}
 }
 
