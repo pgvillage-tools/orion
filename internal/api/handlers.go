@@ -57,6 +57,8 @@ type Handlers struct {
 	certs *certReloader
 	// renewal holds the private key of the last certificate request of the online renewal
 	renewal pendingRenewal
+	// version is the version of the api, in its info in the registry
+	version string
 }
 
 // NewHandlers returns a new Handlers object. election is only used to read the sentinel leader; the api never runs for
@@ -86,6 +88,7 @@ func (h *Handlers) Routes() []Route {
 	routes = append(routes, h.WhoAmIRoutes()...)
 	routes = append(routes, h.BootstrapConfirmRoutes()...)
 	routes = append(routes, h.APICertificateRoutes()...)
+	routes = append(routes, h.APIsRoutes()...)
 	return routes
 }
 

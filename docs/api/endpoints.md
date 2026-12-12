@@ -180,6 +180,15 @@ The same lists are in `GET /v1/cluster/status`. Their fields:
 `whoami` doesn't use the store, so it also answers while the store is down. `orion-cli connect` uses it to check the
 connection.
 
+## Apis
+
+| Method and path | What it does | Answer | cli |
+|-----------------|--------------|--------|-----|
+| `GET /v1/apis` | The apis of the cluster, sorted on `uid`: `address` (where clients reach it, its `--advertise-address`), `certificateSerial` and `certificateNotAfter` (the certificate it serves with), `clientCASerials` (the api client intermediates it accepts), `version`, and `seen` | 200; an empty list with the kubernetes backend | `apis` |
+
+Every api in normal mode publishes this in the store every 10 seconds, with a ttl of 30 seconds: an api that stops
+drops out of the list. The cli uses the list to reach every api of a cluster, e.g. after a renewal of an intermediate.
+
 ## Certificates
 
 The online renewal of the certificates of the api (see [Renewing certificates](certificates.md)). Only the cli (a

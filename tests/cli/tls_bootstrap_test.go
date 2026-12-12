@@ -3,7 +3,9 @@ package cli_test
 import (
 	"context"
 	"crypto/x509"
+	"fmt"
 	"net"
+	"time"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -82,6 +84,14 @@ var _ = Describe("bootstrapping the api over TLS with orion-cli", Ordered, func(
 		out, code := tc.CLI(ctx, "connect")
 		Ω(code).To(Equal(0), out)
 		Ω(out).To(ContainSubstring("Connected to the api as orion-cli (client-certificate)"))
+	})
+	It("publishes itself in the store once it is in normal mode", func(ctx context.Context) {
+		Eventually(func(g Gomega) string {
+			out, code := tc.CLI(ctx, "apis")
+			g.Ω(code).To(Equal(0), out)
+			return out
+		}).WithContext(ctx).WithTimeout(time.Minute).WithPolling(2 * time.Second).Should(
+			ContainSubstring(fmt.Sprintf("api:%d", helpers.APIInternalPort)))
 	})
 	It("keeps its certificates when it restarts, and doesn't bootstrap again", func(ctx context.Context) {
 		tc.RestartAPI(ctx, endpoints.ModeNormal)

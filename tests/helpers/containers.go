@@ -268,6 +268,13 @@ func runAPI(
 	// shorter than APITimeout (the client), so a store that doesn't respond gives a 500 and not a client timeout;
 	// long enough for the first call to etcd after the api starts
 	envSettings["ORIONAPI_STORE_TIMEOUT"] = APIStoreTimeout.String()
+	// where the cli reaches it, in the registry of the apis: its first alias (the hostname is the container id)
+	for _, names := range aliasses {
+		if len(names) > 0 {
+			envSettings["ORIONAPI_ADVERTISE_ADDRESS"] = names[0]
+			break
+		}
+	}
 	maps.Copy(envSettings, env)
 	files := st.files()
 	if pkiDir != "" {

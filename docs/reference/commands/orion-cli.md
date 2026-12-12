@@ -18,6 +18,7 @@ orion-cli [flags]
 
 ### SEE ALSO
 
+* [orion-cli apis](orion-cli_apis.md)	 - List the apis of the cluster
 * [orion-cli bootstrap](orion-cli_bootstrap.md)	 - Bootstrap an api that started without certificates
 * [orion-cli clusterdata](orion-cli_clusterdata.md)	 - Manage current cluster data
 * [orion-cli connect](orion-cli_connect.md)	 - connect to an API

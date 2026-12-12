@@ -59,6 +59,11 @@ type Config struct {
 	BootstrapSecretTTL time.Duration
 	// Rebootstrap removes the files of a bootstrap the cli didn't confirm, so the api starts a new one
 	Rebootstrap bool
+	// AdvertiseAddress is where clients reach the api port (host, or host:port), in the registry of the apis; the
+	// hostname and Port when empty
+	AdvertiseAddress string
+	// Version is the version of the api, in the registry of the apis
+	Version string
 }
 
 // errRebootstrapExplicit is returned for --rebootstrap with certificate files that are set explicitly: those are

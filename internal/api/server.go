@@ -119,6 +119,7 @@ func Run(ctx context.Context, cfg Config) error {
 	var ready atomic.Bool
 	h := NewHandlers(cl, election, &ready)
 	h.storeTimeout = cfg.StoreTimeout
+	h.version = cfg.Version
 	if !cfg.explicitTLSFiles() {
 		h.pkiDir = dir
 	}
@@ -168,6 +169,12 @@ func run(ctx context.Context, cfg Config, files pki.TLSFiles, bootstrap bool, h 
 	probeErr := make(chan error, 1)
 	go func() { probeErr <- probe.Serve(probeLn) }()
 
+	// the registry of the apis (#327): published from normal mode on; the kubernetes store has none
+	var registry consensus.APIRegistry
+	if r, ok := h.client.(consensus.APIRegistry); ok {
+		registry = r
+	}
+	publishing := false
 	for {
 		var srv *http.Server
 		if bootstrap {
@@ -177,6 +184,14 @@ func run(ctx context.Context, cfg Config, files pki.TLSFiles, bootstrap bool, h 
 		}
 		if err != nil {
 			return err
+		}
+		if !bootstrap && !publishing && registry != nil {
+			address, addrErr := advertiseAddress(cfg.AdvertiseAddress, port)
+			if addrErr != nil {
+				return addrErr
+			}
+			publishing = true
+			go h.publishAPIInfo(stopCtx, registry, address, apiInfoInterval)
 		}
 		apiErr := make(chan error, 1)
 		go func(srv *http.Server, ln net.Listener) { apiErr <- srv.ServeTLS(ln, "", "") }(srv, ln)

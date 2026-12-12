@@ -116,6 +116,8 @@ var calls = []call{
 		do: func(c client.Connection) (int, error) { _, code, err := c.GetKeepers(); return code, err }},
 	{name: "GetKeeper", reply: `{}`, want: received{method: http.MethodGet, path: "/v1/cluster/keepers/k1"},
 		do: func(c client.Connection) (int, error) { _, code, err := c.GetKeeper("k1"); return code, err }},
+	{name: "GetAPIs", reply: `[]`, want: received{method: http.MethodGet, path: "/v1/apis"},
+		do: func(c client.Connection) (int, error) { _, code, err := c.GetAPIs(); return code, err }},
 	{name: "GetProxies", reply: `[]`, want: received{method: http.MethodGet, path: "/v1/cluster/proxies"},
 		do: func(c client.Connection) (int, error) { _, code, err := c.GetProxies(); return code, err }},
 	{name: "GetProxy", reply: `{}`, want: received{method: http.MethodGet, path: "/v1/cluster/proxies/p1"},

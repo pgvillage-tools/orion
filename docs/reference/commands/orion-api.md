@@ -9,6 +9,7 @@ orion-api [flags]
 ### Options
 
 ```
+      --advertise-address string             where clients reach the api port (host, or host:port), in the registry of the apis of the cluster; default: the hostname and --port
       --baseurl string                       address for the api and probe ports to listen on (default "0.0.0.0")
       --bootstrap-secret-file string         file with the bootstrap secret (default: ORIONAPI_BOOTSTRAP_SECRET, or a generated secret that is logged)
       --bootstrap-secret-ttl duration        time the bootstrap secret is valid, from the start of bootstrap mode (default 24h0m0s)
