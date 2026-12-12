@@ -54,8 +54,10 @@ var _ = Describe("a primary whose data directory disappears", Ordered, func() {
 		// the proxy serves the new primary, with every row
 		Eventually(count(ctx, tc.ProxyConn(ctx))).WithContext(ctx).WithTimeout(helpers.PrimaryTimeout).
 			WithPolling(helpers.PollInterval).Should(Equal(rows))
-		Ω(helpers.PgExec(ctx, tc.ProxyConn(ctx), fmt.Sprintf("insert into %s values (%d)", table, rows+1))).
-			To(Succeed())
+		// the proxy may already route to the new primary while it is still promoting: it reads, but doesn't write yet
+		Eventually(func() error {
+			return helpers.PgExec(ctx, tc.ProxyConn(ctx), fmt.Sprintf("insert into %s values (%d)", table, rows+1))
+		}).WithContext(ctx).WithTimeout(helpers.PrimaryTimeout).WithPolling(helpers.PollInterval).Should(Succeed())
 	})
 
 	It("brings the old keeper back as a standby of the new primary, with the data", func(ctx context.Context) {
