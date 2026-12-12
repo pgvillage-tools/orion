@@ -9,7 +9,11 @@ date: 2026-11-21
 # Sentinel decisions
 
 The leader sentinel decides, on every check, what each keeper and proxy should do. This page describes a few of its
-decisions that you can see from the outside, and that are easy to get wrong. It is a start: these are the points the
+decisions that you can see from the outside, and that are easy to get wrong.
+
+The leader writes the cluster data to the store only when it changed (apart from the last time each keeper was
+healthy, which moves on at every check), and at least once a minute, and on its first check after it became the leader.
+An idle cluster writes little to etcd that way. It is a start: these are the points the
 unit tests of the sentinel (`internal/sentinel/update_cluster_units_test.go`) pin down.
 
 ## Synchronous standbys

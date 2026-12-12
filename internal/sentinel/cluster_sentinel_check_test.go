@@ -245,6 +245,85 @@ var _ = Describe("clusterSentinelCheck", func() {
 			store.putCDErr = errStore
 			s.clusterSentinelCheck(ctx)
 			Ω(store.puts).To(HaveLen(1))
+			Ω(s.lastWrite).To(BeZero(), "a failed write isn't a write")
 		})
+
+		Context("when the cluster data doesn't change (#485)", func() {
+			// stable runs a check, and then reads back what it wrote: a check of a cluster that doesn't change
+			stable := func() {
+				GinkgoHelper()
+				s.clusterSentinelCheck(ctx)
+				Ω(store.puts).NotTo(BeEmpty())
+				store.cd = store.puts[len(store.puts)-1].DeepCopy()
+			}
+
+			It("doesn't write it again", func() {
+				lead(1)
+				stable()
+				stable()
+				written := len(store.puts)
+				s.clusterSentinelCheck(ctx)
+				Ω(store.puts).To(HaveLen(written))
+			})
+
+			It("writes it again after maxUnchangedWriteInterval", func() {
+				lead(1)
+				stable()
+				stable()
+				written := len(store.puts)
+				s.lastWrite = time.Now().Add(-2 * maxUnchangedWriteInterval)
+				s.clusterSentinelCheck(ctx)
+				Ω(store.puts).To(HaveLen(written + 1))
+			})
+
+			It("writes it on the first check after (re)gaining the leadership", func() {
+				lead(1)
+				stable()
+				stable()
+				written := len(store.puts)
+				lead(2)
+				s.clusterSentinelCheck(ctx)
+				Ω(store.puts).To(HaveLen(written + 1))
+			})
+		})
+	})
+})
+
+var _ = Describe("clusterDataUnchanged", func() {
+	cd := func() *cluster.Data {
+		data := etClusterData(initSpec(cluster.New), "db1", []*cluster.DB{etMaster("db1", "keeper1", 0)})
+		data.Keepers["keeper1"].Status.Healthy = true
+		data.Keepers["keeper1"].Status.LastHealthyTime = time.Unix(1000, 0)
+		return data
+	}
+
+	It("is true for the same cluster data", func() {
+		Ω(clusterDataUnchanged(cd(), cd())).To(BeTrue())
+	})
+	It("ignores the last healthy time of a keeper that stays healthy", func() {
+		newcd := cd()
+		newcd.Keepers["keeper1"].Status.LastHealthyTime = time.Unix(2000, 0)
+		Ω(clusterDataUnchanged(cd(), newcd)).To(BeTrue())
+	})
+	It("sees a keeper that isn't healthy anymore", func() {
+		newcd := cd()
+		newcd.Keepers["keeper1"].Status.Healthy = false
+		Ω(clusterDataUnchanged(cd(), newcd)).To(BeFalse())
+	})
+	It("sees a change of a db", func() {
+		newcd := cd()
+		newcd.DBs["db1"].Status.XLogPos++
+		Ω(clusterDataUnchanged(cd(), newcd)).To(BeFalse())
+	})
+	It("sees a new keeper", func() {
+		newcd := cd()
+		newcd.Keepers["keeper2"] = &cluster.Keeper{UID: "keeper2"}
+		Ω(clusterDataUnchanged(cd(), newcd)).To(BeFalse())
+	})
+	It("doesn't change the cluster data it compares", func() {
+		newcd := cd()
+		newcd.Keepers["keeper1"].Status.LastHealthyTime = time.Unix(2000, 0)
+		clusterDataUnchanged(cd(), newcd)
+		Ω(newcd.Keepers["keeper1"].Status.LastHealthyTime).To(Equal(time.Unix(2000, 0)))
 	})
 })
