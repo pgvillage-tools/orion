@@ -96,6 +96,7 @@ var _ = Describe("the certificates of PostgreSQL", Ordered, func() {
 
 	It("runs the cluster with TLS, verified with the root of the cluster", func(ctx context.Context) {
 		tc.WaitForConverged(2)
+		tc.StartProxy(ctx)
 		for i := range tc.Keepers {
 			Eventually(func() error { return helpers.PgPing(ctx, verified(ctx, i)) }).WithContext(ctx).
 				WithTimeout(helpers.PrimaryTimeout).WithPolling(helpers.PollInterval).Should(Succeed(), "keeper %d", i)

@@ -112,6 +112,8 @@ type PostgresKeeper struct {
 	pgStateUnavailable condition
 	// noDB is set while the sentinel assigned no db to this keeper (only used by the state machine)
 	noDB condition
+	// noCertificate is set while PostgreSQL waits for its certificate (only used by the state machine)
+	noCertificate condition
 
 	waitSyncStandbysSynced bool
 

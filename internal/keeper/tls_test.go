@@ -265,6 +265,22 @@ var _ = Describe("the certificate of PostgreSQL", func() {
 			p.postgresKeeperSM(ctx)
 			Expect(f.called("SetHba")).To(BeFalse(), "calls %v", f.calls)
 			Expect(f.started).To(BeFalse())
+			Expect(p.noCertificate.active).To(BeTrue())
+
+			// once it has one, it goes on
+			Expect(p.updateCertificate(ctx, nil, now)).To(BeFalse())
+			sign(0)
+			Expect(p.updateCertificate(ctx, nil, now)).To(BeTrue())
+			p.postgresKeeperSM(ctx)
+			Expect(f.called("SetHba")).To(BeTrue(), "calls %v", f.calls)
+			Expect(p.noCertificate.active).To(BeFalse())
+		})
+		It("doesn't start PostgreSQL without a certificate before it has a data directory", func() {
+			// pg_ctl status can't read a data directory that isn't there
+			f.errs["IsStarted"] = errFake
+			p.postgresKeeperSM(ctx)
+			Expect(f.called("SetHba")).To(BeFalse(), "calls %v", f.calls)
+			Expect(f.started).To(BeFalse())
 		})
 		It("starts PostgreSQL without a certificate with --pg-start-without-tls", func() {
 			p.cfg.PGStartWithoutTLS = true

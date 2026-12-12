@@ -74,9 +74,9 @@ type Cluster struct {
 	// cluster that a standby cluster replicates from); set them before StartMembers
 	KeeperNetworks []string
 	// KeeperTLS makes the keepers wait for a signed certificate before they start PostgreSQL, like orion-keeper does
-	// by default; StartMembers then returns once they requested one (sign them with `pki sign`). Without it, the
-	// keepers start PostgreSQL without TLS until a certificate is signed (--pg-start-without-tls), so the tests need
-	// no signer. Set it before StartMembers.
+	// by default; StartMembers then returns once they requested one (sign them with `pki sign`), without the proxy
+	// (StartProxy). Without it, the keepers start PostgreSQL without TLS until a certificate is signed
+	// (--pg-start-without-tls), so the tests need no signer. Set it before StartMembers.
 	KeeperTLS bool
 	store     store
 	API       testcontainers.Container
@@ -174,6 +174,15 @@ func (tc *Cluster) StartMembers(ctx context.Context, numKeepers int) {
 		tc.Keepers = append(tc.Keepers, cnt)
 	}
 
+	if !tc.KeeperTLS {
+		tc.StartProxy(ctx)
+	}
+}
+
+// StartProxy starts the proxy, and waits until it proxies to the primary. StartMembers does that, unless KeeperTLS:
+// then there is no primary until the certificates are signed, so start it after that.
+func (tc *Cluster) StartProxy(ctx context.Context) {
+	var err error
 	tc.Proxy, err = runProxy(ctx, tc.store, tc.Network, map[string][]string{tc.Network.Name: {"proxy"}})
 	tc.add(tc.Proxy)
 	Ω(err).NotTo(HaveOccurred())
