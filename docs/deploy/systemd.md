@@ -153,7 +153,7 @@ install -d -m 0755 /etc/orion/main
 openssl rand -base64 24 > /etc/orion/main/bootstrap-secret
 chgrp orion /etc/orion/main/bootstrap-secret && chmod 0640 /etc/orion/main/bootstrap-secret
 systemctl enable --now orion-api@main
-curl -s localhost:8080/status        # {"mode":"bootstrap"}
+orion-cli probe --host localhost --wait 1m   # Ready: yes, Mode: bootstrap
 ```
 
 On your workstation, as yourself, with the same secret:

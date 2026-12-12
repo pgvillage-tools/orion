@@ -895,3 +895,10 @@ func (tc *Cluster) BootstrapOn(ctx context.Context, alias, secret string) (strin
 	return tc.runCLI(ctx, map[string]string{"ORIONCLI_BOOTSTRAP_SECRET": secret}, nil, nil,
 		"bootstrap", "--host", alias, "--api-san", alias)
 }
+
+// Probe runs `orion-cli probe` against the api from a cli container without any files (it needs no certificates),
+// and returns the output and the exit code
+func (tc *Cluster) Probe(ctx context.Context, args ...string) (string, int) {
+	return tc.runCLI(ctx, nil, nil, nil,
+		append([]string{"probe", "--probe-port", strconv.Itoa(apiProbeInternalPort)}, args...)...)
+}
