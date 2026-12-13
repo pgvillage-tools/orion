@@ -72,10 +72,27 @@ var _ = Describe("the compose example", Ordered, func() {
 		g.Ω(m).To(HaveLen(2), out)
 		return m[1]
 	}
-	// query runs a query through the proxy, on the port the example publishes
+	// rootFile returns a file with the root of the PKI of the cluster, from the home directory of the cli
+	// (~/.orion/cli/ca.crt, like the docs), to verify PostgreSQL with
+	var rootFile string
+	root := func(ctx context.Context, g Gomega) string {
+		if rootFile == "" {
+			out, code := compose(ctx, "run", "--rm", "--entrypoint", "cat", "cli", "/root/.orion/cli/ca.crt")
+			g.Ω(code).To(Equal(0), out)
+			pemRoot := regexp.MustCompile(`(?s)-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----`).FindString(out)
+			g.Ω(pemRoot).NotTo(BeEmpty(), out)
+			// next to the env file: a TempDir of a spec goes away after it
+			file := filepath.Join(filepath.Dir(envFile), "root.crt")
+			g.Ω(os.WriteFile(file, []byte(pemRoot+"\n"), 0o600)).To(Succeed())
+			rootFile = file
+		}
+		return rootFile
+	}
+	// query runs a query through the proxy, on the port the example publishes, with TLS verified with the root of
+	// the cluster: the keepers only accept TLS once they have their certificate
 	query := func(ctx context.Context, g Gomega, sql string) string {
 		connString := fmt.Sprintf("host=127.0.0.1 port=25432 user=postgres dbname=postgres password=%s "+
-			"sslmode=disable connect_timeout=5", suPassword)
+			"sslmode=verify-full sslrootcert=%s connect_timeout=5", suPassword, root(ctx, g))
 		conn, err := pgx.Connect(ctx, connString)
 		g.Ω(err).NotTo(HaveOccurred())
 		defer func() { _ = conn.Close(ctx) }()
