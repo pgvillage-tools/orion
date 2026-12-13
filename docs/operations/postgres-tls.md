@@ -85,6 +85,11 @@ proxies, not of the instances.
 - **What is in front of the proxies**, like the name of a load balancer or the Kubernetes Service (see
   [Deployment layouts](../deploy/layouts.md)), goes in `pgTLSNames`, unless a proxy advertises it.
 
+!!! note "This may change"
+    How the proxies get their names on the certificates is a first version. It may change when Orion takes on more
+    of the routing: the proxies, managing virtual IPs, a connection pooler (bouncer) in front of PostgreSQL. Until
+    then, `--advertise-address` and `pgTLSNames` are the way to get those names on the certificates.
+
 Replication connects to the instances directly, on their listen address, which every keeper has on its certificate.
 
 ## Require TLS

@@ -97,7 +97,8 @@ func changeEvent(logger *zerolog.Logger, changed bool) *zerolog.Event {
 var hostname = os.Hostname
 
 // addresses returns the addresses clients connect to the proxy with (--advertise-address): without them, the listen
-// address, or the host name when the proxy listens on all addresses
+// address, or the host name when the proxy listens on all addresses. A first version: it may change when Orion takes on
+// more of the routing (proxies, virtual IPs, a connection pooler)
 func (c *ClusterChecker) addresses() []string {
 	if len(c.cfg.AdvertiseAddresses) > 0 {
 		return c.cfg.AdvertiseAddresses
