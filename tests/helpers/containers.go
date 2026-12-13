@@ -235,6 +235,10 @@ func runProxy(
 ) (testcontainers.Container, error) {
 	envSettings := st.env("ORIONPROXY")
 	envSettings["ORIONPROXY_LOG_LEVEL"] = "debug"
+	// the keepers add the address the proxy advertises to the certificate of PostgreSQL
+	if names := aliasses[nw.Name]; len(names) > 0 {
+		envSettings["ORIONPROXY_ADVERTISE_ADDRESS"] = names[0]
+	}
 	return testcontainers.GenericContainer(
 		ctx, testcontainers.GenericContainerRequest{
 			ContainerRequest: testcontainers.ContainerRequest{

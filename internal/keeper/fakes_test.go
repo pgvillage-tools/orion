@@ -290,6 +290,12 @@ type fakeStore struct {
 
 	keeperInfo    *cluster.KeeperInfo
 	keeperInfoTTL time.Duration
+
+	proxies cluster.ProxiesInfo
+}
+
+func (s *fakeStore) GetProxiesInfo(context.Context) (cluster.ProxiesInfo, error) {
+	return s.proxies, s.err
 }
 
 func (s *fakeStore) GetClusterData(_ context.Context) (*cluster.Data, *consensus.KVPair, error) {

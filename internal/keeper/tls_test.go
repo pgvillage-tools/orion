@@ -331,6 +331,22 @@ var _ = Describe("the certificate of PostgreSQL", func() {
 		})
 	})
 
+	It("adds the names of the spec and the addresses of the proxies", func() {
+		store.cd = smClusterData(smDB("db1", common.RolePrimary, cluster.NewDB))
+		store.cd.Cluster.Spec.PGTLSNames = []string{"db.example.org"}
+		store.proxies = cluster.ProxiesInfo{
+			"p2": {UID: "p2", Addresses: []string{"proxy2.example.org", "10.0.0.20"}},
+			"p1": {UID: "p1", Addresses: []string{"proxy1.example.org"}},
+			"p3": {UID: "p3"},
+		}
+		Expect(p.extraNames(ctx)).To(Equal([]string{"db.example.org", "proxy1.example.org", "proxy2.example.org",
+			"10.0.0.20"}))
+
+		p.updateCertificateAndReload(ctx)
+		Expect(requestNames()).To(ContainElements("db.example.org", "proxy1.example.org", "proxy2.example.org",
+			"10.0.0.20"))
+	})
+
 	DescribeTable("renewReason",
 		func(names []string, at time.Duration, want string) {
 			cert := &x509.Certificate{NotBefore: now, NotAfter: now.Add(90 * time.Hour), DNSNames: []string{"db1"},

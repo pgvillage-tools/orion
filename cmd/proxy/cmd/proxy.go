@@ -52,6 +52,13 @@ func init() {
 		"port",
 		"5432",
 		"proxy listening port")
+	CmdProxy.PersistentFlags().StringSliceVar(
+		&cfg.AdvertiseAddresses,
+		"advertise-address",
+		nil,
+		"addresses clients connect to the proxy with (comma separated, e.g. a host name and a vip): the keepers add "+
+			"them to the certificate of PostgreSQL. Default: the listen address, or the host name when the proxy "+
+			"listens on all addresses")
 	CmdProxy.PersistentFlags().BoolVar(
 		&cfg.StopListening,
 		"stop-listening",

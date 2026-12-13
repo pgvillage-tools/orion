@@ -39,8 +39,8 @@ orion-cli pki sign
   of PostgreSQL: `server.crt` (the certificate with the `postgres` intermediate), `server.key`, `root.crt`, and
   `request.key` while a request is pending.
 - **The names** the keeper asks for: the name and the fully qualified name of its host, `localhost`, its IP addresses,
-  `127.0.0.1`, `::1`, `--pg-listen-address` and `--pg-advertise-address`, and the names in `pgTLSNames` of the cluster
-  spec, e.g. a virtual IP or a load balancer in front of the proxies (see
+  `127.0.0.1`, `::1`, `--pg-listen-address` and `--pg-advertise-address`, the addresses of the proxies (see below),
+  and the names in `pgTLSNames` of the cluster spec, e.g. a virtual IP or a load balancer in front of the proxies (see
   [Which names the certificate needs](#which-names-the-certificate-needs)):
 
     ```bash
@@ -75,10 +75,15 @@ psql "host=db.example.com port=25432 user=postgres dbname=postgres sslmode=verif
 
 The proxy forwards the TCP connection as it is, so the TLS handshake happens between the client and PostgreSQL. With
 `sslmode=verify-full`, the client checks that the certificate has the name it connects to. That is the address of the
-proxies, not of the instances: the name of the load balancer or the virtual IP in front of them, or the Kubernetes
-Service (see [Deployment layouts](../deploy/layouts.md)). Put those in `pgTLSNames`. The keepers don't know the
-addresses of the proxies yet ([#326](https://github.com/pgvillage-tools/orion/issues/326)): add the proxy hosts to
-`pgTLSNames` too when clients connect to them directly.
+proxies, not of the instances.
+
+- **The proxies** publish the addresses clients connect to them with, and every keeper adds those to its
+  certificate: `--advertise-address` of the proxy (comma separated, e.g. its host name and a virtual IP), else its
+  `--listen-address`, or its host name when it listens on all addresses (`0.0.0.0`). A new proxy gets the keepers to
+  request new certificates: sign them with `orion-cli pki sign`. A proxy that is gone keeps its address on the
+  current certificates, until they are renewed.
+- **What is in front of the proxies**, like the name of a load balancer or the Kubernetes Service (see
+  [Deployment layouts](../deploy/layouts.md)), goes in `pgTLSNames`, unless a proxy advertises it.
 
 Replication connects to the instances directly, on their listen address, which every keeper has on its certificate.
 

@@ -19,6 +19,7 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"os"
 	"sync"
 	"time"
 
@@ -92,6 +93,26 @@ func changeEvent(logger *zerolog.Logger, changed bool) *zerolog.Event {
 	return logger.Debug()
 }
 
+// hostname returns the host name of the proxy; a var for the tests
+var hostname = os.Hostname
+
+// addresses returns the addresses clients connect to the proxy with (--advertise-address): without them, the listen
+// address, or the host name when the proxy listens on all addresses
+func (c *ClusterChecker) addresses() []string {
+	if len(c.cfg.AdvertiseAddresses) > 0 {
+		return c.cfg.AdvertiseAddresses
+	}
+	switch c.listenAddress {
+	case "", "*", "0.0.0.0", "::":
+		if host, err := hostname(); err == nil && host != "" {
+			return []string{host}
+		}
+		return nil
+	default:
+		return []string{c.listenAddress}
+	}
+}
+
 // SetProxyInfo is function which sets the proxy-info
 func (c *ClusterChecker) SetProxyInfo(ctx context.Context, _ consensus.Store, generation int64,
 	proxyTimeout time.Duration) error {
@@ -101,6 +122,7 @@ func (c *ClusterChecker) SetProxyInfo(ctx context.Context, _ consensus.Store, ge
 		UID:          c.uid,
 		Generation:   generation,
 		ProxyTimeout: proxyTimeout,
+		Addresses:    c.addresses(),
 	}
 	logger.Debug().Str("proxyInfo dump", spew.Sdump(proxyInfo)).Msg("")
 

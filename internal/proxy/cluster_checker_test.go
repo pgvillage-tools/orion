@@ -41,6 +41,21 @@ var _ = Describe("ClusterChecker", func() {
 		return c
 	}
 
+	DescribeTable("advertises the addresses of the proxy",
+		func(listen string, advertise []string, want []string) {
+			orig := hostname
+			DeferCleanup(func() { hostname = orig })
+			hostname = func() (string, error) { return "proxy1", nil }
+			c := &ClusterChecker{listenAddress: listen, cfg: Config{AdvertiseAddresses: advertise}}
+			Expect(c.addresses()).To(Equal(want))
+		},
+		Entry("the listen address", "10.0.0.11", nil, []string{"10.0.0.11"}),
+		Entry("the host name when it listens on all addresses", "0.0.0.0", nil, []string{"proxy1"}),
+		Entry("the host name when it listens on all addresses (*)", "*", nil, []string{"proxy1"}),
+		Entry("--advertise-address", "0.0.0.0", []string{"db.example.org", "10.0.0.100"},
+			[]string{"db.example.org", "10.0.0.100"}),
+	)
+
 	Describe("Check", func() {
 		var host, port string
 

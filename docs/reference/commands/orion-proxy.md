@@ -9,6 +9,7 @@ orion-proxy [flags]
 ### Options
 
 ```
+      --advertise-address strings            addresses clients connect to the proxy with (comma separated, e.g. a host name and a vip): the keepers add them to the certificate of PostgreSQL. Default: the listen address, or the host name when the proxy listens on all addresses
       --cluster-name string                  cluster name
   -h, --help[=true|false]                    help for orion-proxy
       --listen-address string                proxy listening address (default "127.0.0.1")

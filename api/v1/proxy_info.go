@@ -35,6 +35,10 @@ type ProxyInfo struct {
 	// It's used by the sentinel to know for how much time the
 	// proxy should be considered active.
 	ProxyTimeout time.Duration
+
+	// Addresses are the addresses clients connect to the proxy with: the keepers add them to the certificate of
+	// PostgreSQL, so clients can verify it through the proxy (sslmode=verify-full)
+	Addresses []string `json:"addresses,omitempty"`
 }
 
 // ProxiesInfo stores inbfo about all Proxies for this cluster

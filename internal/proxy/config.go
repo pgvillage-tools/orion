@@ -24,6 +24,9 @@ type Config struct {
 	// ListenAddress and Port are where the proxy accepts connections for the primary
 	ListenAddress string
 	Port          string
+	// AdvertiseAddresses are the addresses clients connect to the proxy with, for the certificate of PostgreSQL;
+	// without them, the listen address, or the host name when the proxy listens on all addresses
+	AdvertiseAddresses []string
 	// StopListening makes the proxy stop listening when it can't reach the store (fencing)
 	StopListening bool
 

@@ -24,6 +24,7 @@ import (
 	. "github.com/onsi/gomega"
 	"github.com/pgvillage-tools/orion/internal/pki"
 	"github.com/pgvillage-tools/orion/tests/helpers"
+	tcexec "github.com/testcontainers/testcontainers-go/exec"
 )
 
 // The certificates of PostgreSQL (#326): every keeper makes its key and a certificate request, and waits with
@@ -137,7 +138,8 @@ var _ = Describe("the certificates of PostgreSQL", Ordered, func() {
 			names := pendingNames(g)
 			g.Ω(names).To(HaveLen(2))
 			for _, sans := range names {
-				g.Ω(sans).To(ContainElement("vip.example.org"))
+				// and the address the proxy advertises, since it started
+				g.Ω(sans).To(ContainElements("vip.example.org", "proxy"))
 			}
 		}).WithContext(ctx).WithTimeout(time.Minute).WithPolling(helpers.PollInterval).Should(Succeed())
 		// the current certificate stays until the new one is signed
@@ -166,5 +168,15 @@ var _ = Describe("the certificates of PostgreSQL", Ordered, func() {
 			Ω(helpers.PgPing(ctx, verified(ctx, i))).To(Succeed())
 			Ω(startTime(ctx, i)).To(Equal(started[i]), "keeper %d restarted", i)
 		}
+	})
+
+	It("serves clients through the proxy, verified with the address of the proxy", func(ctx context.Context) {
+		// from the network of the cluster, where the proxy has the address it advertises (its alias proxy)
+		root := path.Join(path.Dir(helpers.KeeperPGData), "tls", "root.crt")
+		code, out := tc.KeeperExec(ctx, 0, []string{"psql", "-XAtc", "show ssl",
+			"host=proxy port=25432 user=postgres dbname=postgres sslmode=verify-full sslrootcert=" + root},
+			tcexec.WithEnv([]string{"PGPASSWORD=test123"}))
+		Ω(code).To(Equal(0), out)
+		Ω(out).To(ContainSubstring("on"))
 	})
 })
