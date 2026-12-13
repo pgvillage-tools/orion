@@ -669,6 +669,7 @@ var _ = Describe("ValidateUsersConfig", func() {
 			"--pg-su-auth-method must be one of: scram-sha-256, md5, trust, cert, ident or peer"),
 		Entry("invalid su connection type", func(c *Config) { c.PGSUConnType = "tcp" },
 			"--pg-su-connection-type must be one of"),
+		Entry("the default connection types", func(c *Config) { c.PGSUConnType, c.PGReplConnType = "", "" }, ""),
 	)
 
 	It("fills the local auth methods and trims the passwords", func() {

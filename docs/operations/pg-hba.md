@@ -31,7 +31,8 @@ PostgreSQL uses the first entry that matches a connection, so your entries can't
 | A list of entries | Those entries, in that order |
 
 The default entries take the connection type and the authentication method of the superuser
-(`--pg-su-connection-type` and `--pg-su-auth-method` of the keeper, see [The entries of the keeper](#the-entries-of-the-keeper)).
+(`--pg-su-connection-type` and `--pg-su-auth-method` of the keeper, see [The entries of the keeper](#the-entries-of-the-keeper)):
+`hostssl` instead of `host` once the keeper has its certificate from Orion.
 
 Use `scram-sha-256` in your own entries rather than `md5`: PostgreSQL also accepts `md5` for a password stored as
 SCRAM, but `scram-sha-256` never sends or accepts an MD5 hash.
@@ -86,11 +87,11 @@ The connection type and the authentication method of these entries come from the
 | Flag | Default | |
 |------|---------|---|
 | `--pg-su-username` | The user that runs the keeper | The superuser |
-| `--pg-su-connection-type` | `host` | `host`, `hostssl`, `hostnossl`, `hostgssenc` or `hostnogssenc` |
+| `--pg-su-connection-type` | `hostssl` with a certificate from Orion, else `host` | `host`, `hostssl`, `hostnossl`, `hostgssenc` or `hostnogssenc` (see [TLS](postgres-tls.md)) |
 | `--pg-su-auth-method` | `scram-sha-256` | `scram-sha-256`, `md5`, `trust`, `cert`, `ident` or `peer` |
 | `--pg-su-local-auth-method` | `--pg-su-auth-method` | For the `local` entry; `cert` becomes `peer` there |
 | `--pg-repl-username` | (required) | The replication user |
-| `--pg-repl-connection-type` | `host` | As for the superuser |
+| `--pg-repl-connection-type` | As for the superuser | As for the superuser |
 | `--pg-repl-auth-method` | `scram-sha-256` | As for the superuser |
 | `--pg-repl-local-auth-method` | `--pg-repl-auth-method` | As for the superuser |
 

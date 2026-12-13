@@ -114,11 +114,12 @@ func ValidateUsersConfig(ctx context.Context, c *Config) error {
 	if c.PGReplLocalAuthMethod == "" {
 		c.PGReplLocalAuthMethod = c.PGReplAuthMethod
 	}
-	if _, ok := validConnectionTypes[c.PGReplConnType]; !ok {
+	// empty: the default, see PostgresKeeper.connType
+	if _, ok := validConnectionTypes[c.PGReplConnType]; !ok && c.PGReplConnType != "" {
 		return errors.New("--pg-repl-connection-type must be one of: " +
 			"host, hostssl, hostnossl, hostgssenc, hostnogssenc")
 	}
-	if _, ok := validConnectionTypes[c.PGSUConnType]; !ok {
+	if _, ok := validConnectionTypes[c.PGSUConnType]; !ok && c.PGSUConnType != "" {
 		return errors.New("--pg-su-connection-type must be one of: host, hostssl, hostnossl, hostgssenc, hostnogssenc")
 	}
 	if _, ok := validAuthMethods[c.PGReplAuthMethod]; !ok {
@@ -213,7 +214,8 @@ func ValidateUsersConfig(ctx context.Context, c *Config) error {
 	return nil
 }
 
-// DefaultConnType is the default pg_hba connection type of the superuser and the replication user
+// DefaultConnType is the pg_hba connection type of the superuser and the replication user when the keeper doesn't
+// have a certificate from Orion, and the flags don't set one
 const DefaultConnType = connTypeHost
 
 // DefaultAuthMethod is the default auth method of the superuser and the replication user

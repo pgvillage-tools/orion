@@ -96,9 +96,10 @@ Replication connects to the instances directly, on their listen address, which e
 
 The keeper writes `pg_hba.conf` (see [Custom pg_hba entries](pg-hba.md)). To refuse connections without TLS:
 
-- use `hostssl` in your own entries in `pgHBA`, e.g. `hostssl all all 0.0.0.0/0 scram-sha-256`;
-- start the keepers with `--pg-repl-connection-type hostssl` and `--pg-su-connection-type hostssl`, for the entries
-  of replication and of `pg_rewind`.
+- the entries of the keeper (for the superuser, replication and `pg_rewind`, and the default entry for everyone
+  without `pgHBA`) are `hostssl` once the keeper has its certificate from Orion. Before that, and with
+  `--pg-tls=false`, they are `host`. `--pg-su-connection-type` and `--pg-repl-connection-type` set another type;
+- use `hostssl` in your own entries in `pgHBA`, e.g. `hostssl all all 0.0.0.0/0 scram-sha-256`.
 
 ## Between the instances
 

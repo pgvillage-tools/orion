@@ -21,6 +21,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -358,6 +359,43 @@ var _ = Describe("the certificate of PostgreSQL", func() {
 		p.updateCertificateAndReload(ctx)
 		Expect(requestNames()).To(ContainElements("db.example.org", "proxy1.example.org", "proxy2.example.org",
 			"10.0.0.20"))
+	})
+
+	Context("the pg_hba entries of the keeper", func() {
+		var db *cluster.DB
+		BeforeEach(func() {
+			db = smDB("db1", common.RolePrimary, cluster.NewDB)
+			store.cd = smClusterData(db)
+			p.pgSUConnType, p.pgReplConnType = "", ""
+		})
+		remote := func() []string {
+			var entries []string
+			for _, e := range p.generateHBA(ctx, store.cd, db, false) {
+				if !strings.HasPrefix(e, "local ") {
+					entries = append(entries, e)
+				}
+			}
+			return entries
+		}
+		It("use host without a certificate", func() {
+			Expect(remote()).NotTo(BeEmpty())
+			Expect(remote()).To(HaveEach(HavePrefix("host ")))
+		})
+		It("use hostssl with a certificate", func() {
+			install(0)
+			Expect(remote()).NotTo(BeEmpty())
+			Expect(remote()).To(HaveEach(HavePrefix("hostssl ")))
+		})
+		It("keep the connection types of the flags", func() {
+			install(0)
+			p.pgSUConnType, p.pgReplConnType = connTypeHost, connTypeHostNoSsl
+			Expect(remote()).To(ContainElements(HavePrefix("host all"), HavePrefix("hostnossl replication")))
+		})
+		It("use host with --pg-tls=false", func() {
+			install(0)
+			p.cfg.PGTLS = false
+			Expect(remote()).To(HaveEach(HavePrefix("host ")))
+		})
 	})
 
 	DescribeTable("renewReason",

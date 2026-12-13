@@ -55,6 +55,19 @@ func localAuthMethod(ctx context.Context, authMethod string) string {
 	return authMethod
 }
 
+// connType returns the pg_hba connection type of the entries of the keeper for the superuser or the replication user:
+// set, the one of the flag (--pg-su-connection-type, --pg-repl-connection-type); else hostssl when the keeper has its
+// certificate from Orion (PostgreSQL then has ssl on: hostssl with ssl off makes pg_hba.conf invalid), else host
+func (p *PostgresKeeper) connType(set string) string {
+	if set != "" {
+		return set
+	}
+	if _, managed := p.certificateRequests(); managed && p.hasCertificate() {
+		return connTypeHostSsl
+	}
+	return DefaultConnType
+}
+
 // generateHBA generates the instance hba entries depending on the value of
 // DefaultSUReplAccessMode.
 // When onlyInternal is true only rules needed for replication will be setup
@@ -70,15 +83,16 @@ func (p *PostgresKeeper) generateHBA(ctx context.Context, cd *cluster.Data, db *
 		fmt.Sprintf("local replication %s %s", p.pgReplUsername, localAuthMethod(ctx, p.pgReplLocalAuthMethod)),
 	}
 
+	suConnType, replConnType := p.connType(p.pgSUConnType), p.connType(p.pgReplConnType)
 	switch *cd.Cluster.DefSpec().DefaultSUReplAccessMode {
 	case cluster.SUReplAccessAll:
 		// all the keepers will accept connections from every host
 		computedHBA = append(
 			computedHBA,
-			fmt.Sprintf("%s all %s %s %s", p.pgSUConnType, p.pgSUUsername, "0.0.0.0/0", p.pgSUAuthMethod),
-			fmt.Sprintf("%s all %s %s %s", p.pgSUConnType, p.pgSUUsername, "::0/0", p.pgSUAuthMethod),
-			fmt.Sprintf("%s replication %s %s %s", p.pgReplConnType, p.pgReplUsername, "0.0.0.0/0", p.pgReplAuthMethod),
-			fmt.Sprintf("%s replication %s %s %s", p.pgReplConnType, p.pgReplUsername, "::0/0", p.pgReplAuthMethod),
+			fmt.Sprintf("%s all %s %s %s", suConnType, p.pgSUUsername, "0.0.0.0/0", p.pgSUAuthMethod),
+			fmt.Sprintf("%s all %s %s %s", suConnType, p.pgSUUsername, "::0/0", p.pgSUAuthMethod),
+			fmt.Sprintf("%s replication %s %s %s", replConnType, p.pgReplUsername, "0.0.0.0/0", p.pgReplAuthMethod),
+			fmt.Sprintf("%s replication %s %s %s", replConnType, p.pgReplUsername, "::0/0", p.pgReplAuthMethod),
 		)
 	case cluster.SUReplAccessStrict:
 		// only the master keeper (primary instance or standby of a remote primary when in standby cluster mode) will
@@ -96,13 +110,13 @@ func (p *PostgresKeeper) generateHBA(ctx context.Context, cd *cluster.Data, db *
 					computedHBA,
 					fmt.Sprintf(
 						"%s all %s %s/32 %s",
-						p.pgSUConnType,
+						suConnType,
 						p.pgSUUsername,
 						address,
 						p.pgSUAuthMethod),
 					fmt.Sprintf(
 						"%s replication %s %s/32 %s",
-						p.pgReplConnType,
+						replConnType,
 						p.pgReplUsername,
 						address,
 						p.pgReplAuthMethod),
@@ -119,8 +133,8 @@ func (p *PostgresKeeper) generateHBA(ctx context.Context, cd *cluster.Data, db *
 		} else {
 			computedHBA = append(
 				computedHBA,
-				fmt.Sprintf("%s all all 0.0.0.0/0 %s", p.pgSUConnType, p.pgSUAuthMethod),
-				fmt.Sprintf("%s all all ::0/0 %s", p.pgSUConnType, p.pgSUAuthMethod),
+				fmt.Sprintf("%s all all 0.0.0.0/0 %s", suConnType, p.pgSUAuthMethod),
+				fmt.Sprintf("%s all all ::0/0 %s", suConnType, p.pgSUAuthMethod),
 			)
 		}
 	}

@@ -25,7 +25,7 @@ orion-keeper [flags]
       --pg-listen-address string                  postgresql instance listening address, local address used for the postgres instance. For all network interface, you can set the value to '*'.
       --pg-port string                            postgresql instance listening port (default "5432")
       --pg-repl-auth-method string                postgres replication user auth method: scram-sha-256, md5, trust, cert, ident or peer (default "scram-sha-256")
-      --pg-repl-connection-type string            postgres replication user connection type. Default is host. (default "host")
+      --pg-repl-connection-type string            pg_hba connection type of the replication user. Default: hostssl once the keeper has its certificate (--pg-tls), else host
       --pg-repl-local-auth-method string          postgres replication user auth method. Default is same as pg-repl-auth-method.
       --pg-repl-password string                   postgres replication user password. Only one of --pg-repl-password or --pg-repl-passwordfile must be provided. Must be the same for all keepers.
       --pg-repl-passwordfile string               postgres replication user password file. Only one of --pg-repl-password or --pg-repl-passwordfile must be provided. Must be the same for all keepers.
@@ -34,7 +34,7 @@ orion-keeper [flags]
       --pg-socket-dir string                      directory of the unix socket of PostgreSQL (unix_socket_directories); created when missing. Give every keeper on a host its own one, e.g. below its data dir (default "/var/run/postgresql")
       --pg-start-without-tls[=true|false]         start PostgreSQL before its certificate is signed, without TLS until then (default: PostgreSQL waits for the certificate)
       --pg-su-auth-method string                  postgres superuser auth method: scram-sha-256, md5, trust, cert, ident or peer (default "scram-sha-256")
-      --pg-su-connection-type string              postgres superuser connection type. Default is host. (default "host")
+      --pg-su-connection-type string              pg_hba connection type of the superuser. Default: hostssl once the keeper has its certificate (--pg-tls), else host
       --pg-su-local-auth-method string            postgres superuser auth method. Default is same as pg-su-auth-method.
       --pg-su-password string                     postgres superuser password. Only one of --pg-su-password or --pg-su-passwordfile must be provided. Must be the same for all keepers.
       --pg-su-passwordfile string                 postgres superuser password file. Only one of --pg-su-password or --pg-su-passwordfile must be provided. Must be the same for all keepers)

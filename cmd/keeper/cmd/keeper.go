@@ -64,7 +64,9 @@ func init() {
 		"directory of the unix socket of PostgreSQL (unix_socket_directories); created when missing. Give every "+
 			"keeper on a host its own one, e.g. below its data dir")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGBinPath, "pg-bin-path", "", "absolute path to postgresql binaries. If empty: PATH when it has all binaries, else /usr/lib/postgresql/*/bin, /usr/pgsql-*/bin or /usr/local/pgsql/bin, for the version of the data dir (a new one: the highest)")
-	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplConnType, "pg-repl-connection-type", keeper.DefaultConnType, "postgres replication user connection type. Default is host.")
+	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplConnType, "pg-repl-connection-type", "",
+		"pg_hba connection type of the replication user. Default: hostssl once the keeper has its certificate (--pg-tls), "+
+			"else host")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplAuthMethod, "pg-repl-auth-method", keeper.DefaultAuthMethod, "postgres replication user auth method: scram-sha-256, md5, trust, cert, ident or peer")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplLocalAuthMethod, "pg-repl-local-auth-method", "", "postgres replication user auth method. Default is same as pg-repl-auth-method.")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplSSLMode, "pg-repl-ssl-mode", "",
@@ -73,7 +75,9 @@ func init() {
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplUsername, "pg-repl-username", "", "postgres replication user name. Required. It'll be created on db initialization. Must be the same for all keepers.")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplPassword, "pg-repl-password", "", "postgres replication user password. Only one of --pg-repl-password or --pg-repl-passwordfile must be provided. Must be the same for all keepers.")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGReplPasswordFile, "pg-repl-passwordfile", "", "postgres replication user password file. Only one of --pg-repl-password or --pg-repl-passwordfile must be provided. Must be the same for all keepers.")
-	CmdKeeper.PersistentFlags().StringVar(&cfg.PGSUConnType, "pg-su-connection-type", keeper.DefaultConnType, "postgres superuser connection type. Default is host.")
+	CmdKeeper.PersistentFlags().StringVar(&cfg.PGSUConnType, "pg-su-connection-type", "",
+		"pg_hba connection type of the superuser. Default: hostssl once the keeper has its certificate (--pg-tls), "+
+			"else host")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGSUAuthMethod, "pg-su-auth-method", keeper.DefaultAuthMethod, "postgres superuser auth method: scram-sha-256, md5, trust, cert, ident or peer")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGSULocalAuthMethod, "pg-su-local-auth-method", "", "postgres superuser auth method. Default is same as pg-su-auth-method.")
 	CmdKeeper.PersistentFlags().StringVar(&cfg.PGSUUsername, "pg-su-username", "", "postgres superuser user name. Used for keeper managed instance access and pg_rewind based synchronization. It'll be created on db initialization. Defaults to the name of the effective user running orion-keeper. Must be the same for all keepers.")

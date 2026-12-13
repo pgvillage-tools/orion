@@ -104,6 +104,13 @@ var _ = Describe("the certificates of PostgreSQL", Ordered, func() {
 			ssl, err := helpers.PgQueryString(ctx, verified(ctx, i), "show ssl")
 			Ω(err).NotTo(HaveOccurred())
 			Ω(ssl).To(Equal("on"))
+			// the entries of the keeper only accept TLS
+			Eventually(func(g Gomega) {
+				types, err := helpers.PgQueryString(ctx, verified(ctx, i),
+					"select string_agg(distinct type, ',') from pg_hba_file_rules where type like 'host%'")
+				g.Ω(err).NotTo(HaveOccurred())
+				g.Ω(types).To(Equal("hostssl"))
+			}).WithContext(ctx).WithTimeout(time.Minute).WithPolling(helpers.PollInterval).Should(Succeed(), "keeper %d", i)
 			started = append(started, startTime(ctx, i))
 		}
 		// the standby replicates over TLS, and verified the certificate of the primary with the root of the cluster
