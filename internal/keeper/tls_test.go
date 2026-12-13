@@ -216,12 +216,25 @@ var _ = Describe("the certificate of PostgreSQL", func() {
 		Expect(store.puts).To(Equal(2))
 	})
 
-	It("requests again when the signed certificate lacks a name it needs now", func() {
+	It("installs a signed certificate that lacks a name it needs now, and then requests one with it", func() {
+		// e.g. a proxy published its address between the request and pki sign: PostgreSQL mustn't wait for
+		// another pki sign, it starts with the names it has
 		Expect(p.updateCertificate(ctx, nil, now)).To(BeFalse())
 		sign(0)
+		Expect(p.updateCertificate(ctx, []string{"vip.example.org"}, now)).To(BeTrue())
+		Expect(p.currentCertificate()).NotTo(BeNil())
+		Expect(store.puts).To(Equal(1))
+
 		Expect(p.updateCertificate(ctx, []string{"vip.example.org"}, now)).To(BeFalse())
 		Expect(store.puts).To(Equal(2))
-		Expect(p.currentCertificate()).To(BeNil())
+		Expect(requestNames()).To(ContainElement("vip.example.org"))
+	})
+
+	It("requests again when the pending request lacks a name it needs now", func() {
+		Expect(p.updateCertificate(ctx, nil, now)).To(BeFalse())
+		Expect(p.updateCertificate(ctx, []string{"vip.example.org"}, now)).To(BeFalse())
+		Expect(store.puts).To(Equal(2))
+		Expect(requestNames()).To(ContainElement("vip.example.org"))
 	})
 
 	It("refuses a certificate for another key, and requests again", func() {

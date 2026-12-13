@@ -358,12 +358,20 @@ func (p *PostgresKeeper) newCertificateRequest(ctx context.Context, requests con
 	})
 }
 
-// requestCovers returns true when the certificate request req is for key and has all names
-func requestCovers(req *cluster.CertificateRequest, key crypto.Signer, names []string) bool {
+// requestFor returns the names of the certificate request req when it is for key, and false when it isn't
+func requestFor(req *cluster.CertificateRequest, key crypto.Signer) ([]string, bool) {
+	if key == nil || req == nil {
+		return nil, false
+	}
 	request, sans, err := pki.ParsePostgresRequest(req.Request)
 	if err != nil || !sameKey(key, request.PublicKey) {
-		return false
+		return nil, false
 	}
+	return sans, true
+}
+
+// hasAll returns true when sans has all names
+func hasAll(sans, names []string) bool {
 	for _, name := range names {
 		if !slices.Contains(sans, name) {
 			return false
@@ -390,20 +398,26 @@ func (p *PostgresKeeper) updateCertificate(ctx context.Context, extraNames []str
 	if err != nil {
 		return false, fmt.Errorf("failed to get the certificate request: %w", err)
 	}
-	if key := p.requestKey(); key != nil && req != nil && requestCovers(req, key, names) {
-		if req.Pending() {
+	key := p.requestKey()
+	if sans, ours := requestFor(req, key); ours {
+		switch {
+		case req.Pending() && hasAll(sans, names):
 			logger.Debug().Str("reason", reason).Msg("the certificate request of PostgreSQL waits for pki sign")
 			return false, nil
-		}
-		leaf, chainErr := checkSignedChain(req.Chain, req.Root, key, now)
-		if chainErr == nil {
-			if err = p.installCertificate(req, key); err != nil {
-				return false, fmt.Errorf("failed to install the certificate of PostgreSQL: %w", err)
+		case !req.Pending():
+			// A signed certificate is installed even when a name came up after the request (e.g. a new proxy): it
+			// serves the names it has, and the next step requests one with the missing names. Throwing it away
+			// would keep PostgreSQL waiting for another pki sign.
+			leaf, chainErr := checkSignedChain(req.Chain, req.Root, key, now)
+			if chainErr == nil {
+				if err = p.installCertificate(req, key); err != nil {
+					return false, fmt.Errorf("failed to install the certificate of PostgreSQL: %w", err)
+				}
+				logger.Info().Time("notAfter", leaf.NotAfter).Msg("installed the signed certificate of PostgreSQL")
+				return true, nil
 			}
-			logger.Info().Time("notAfter", leaf.NotAfter).Msg("installed the signed certificate of PostgreSQL")
-			return true, nil
+			logger.Warn().AnErr(logging.KeyErr, chainErr).Msg("refused the certificate of PostgreSQL in the store")
 		}
-		logger.Warn().AnErr(logging.KeyErr, chainErr).Msg("refused the certificate of PostgreSQL in the store")
 	}
 	if err = p.newCertificateRequest(ctx, requests, names, now); err != nil {
 		return false, fmt.Errorf("failed to make a certificate request for PostgreSQL: %w", err)
