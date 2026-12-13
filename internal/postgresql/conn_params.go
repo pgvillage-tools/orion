@@ -124,6 +124,13 @@ func (cp ConnParams) WithSSLMode(sslMode string) ConnParams {
 	return q
 }
 
+// WithSSLRootCert returns a clone with the sslrootcert field set as specified
+func (cp ConnParams) WithSSLRootCert(file string) ConnParams {
+	q := maps.Clone(cp)
+	q[ConnParamKeySSLRootCert] = file
+	return q
+}
+
 // WithPassword returns a clone with the password field set as specified
 func (cp ConnParams) WithPassword(password string) ConnParams {
 	q := maps.Clone(cp)

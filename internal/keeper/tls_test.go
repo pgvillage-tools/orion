@@ -29,6 +29,7 @@ import (
 	"github.com/pgvillage-tools/orion/internal/common"
 	"github.com/pgvillage-tools/orion/internal/consensus"
 	"github.com/pgvillage-tools/orion/internal/pki"
+	pg "github.com/pgvillage-tools/orion/internal/postgresql"
 )
 
 // tlsStore is a fakeStore that also holds certificate requests
@@ -291,6 +292,42 @@ var _ = Describe("the certificate of PostgreSQL", func() {
 			f.started = true
 			p.postgresKeeperSM(ctx)
 			Expect(f.called("SetHba")).To(BeTrue(), "calls %v", f.calls)
+		})
+	})
+
+	Context("the connections to the primary", func() {
+		db := &cluster.DB{UID: "db2"}
+		followed := &cluster.DB{UID: "db1", Status: cluster.DBStatus{ListenAddress: "10.0.0.1", Port: "5432"}}
+		connParams := func() []pg.ConnParams {
+			return []pg.ConnParams{p.getReplConnParams(db, followed), p.getSUConnParams(db, followed)}
+		}
+		expectSSL := func(mode, rootCert string) {
+			GinkgoHelper()
+			for _, cp := range connParams() {
+				Expect(cp.Get(pg.ConnParamKeySSLMode)).To(Equal(mode))
+				Expect(cp.Get(pg.ConnParamKeySSLRootCert)).To(Equal(rootCert))
+			}
+		}
+		It("prefer TLS without a certificate", func() {
+			expectSSL("prefer", "")
+		})
+		It("verify the primary with the root of Orion with a certificate", func() {
+			install(0)
+			expectSSL("verify-full", p.tlsFile(tlsRootFile))
+		})
+		It("keep the sslmode of --pg-repl-ssl-mode", func() {
+			install(0)
+			p.pgReplSslMode = "require"
+			expectSSL("require", "")
+			p.pgReplSslMode = "verify-ca"
+			expectSSL("verify-ca", p.tlsFile(tlsRootFile))
+		})
+		It("leave the root to libpq with --pg-tls=false", func() {
+			install(0)
+			p.cfg.PGTLS = false
+			expectSSL("prefer", "")
+			p.pgReplSslMode = "verify-full"
+			expectSSL("verify-full", "")
 		})
 	})
 

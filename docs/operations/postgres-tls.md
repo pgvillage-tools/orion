@@ -93,11 +93,16 @@ The keeper writes `pg_hba.conf` (see [Custom pg_hba entries](pg-hba.md)). To ref
 ## Between the instances
 
 Standbys connect to the primary, for replication (`primary_conninfo` and `pg_basebackup`) and for `pg_rewind`, with the
-sslmode in `--pg-repl-ssl-mode` of the keeper. The default is `prefer`: they use TLS when the primary has it turned
-on, and don't verify the certificate. With `verify-ca` or `verify-full`, put the CA in `~/.postgresql/root.crt` of the
-user that runs the keeper (`postgres`), or set `PGSSLROOTCERT` in its environment: with certificates from Orion, that
-is `root.crt` in the TLS directory of the keeper. Orion will verify the primary itself
-([#326](https://github.com/pgvillage-tools/orion/issues/326)).
+sslmode in `--pg-repl-ssl-mode` of the keeper. By default, a keeper that has its certificate from Orion verifies the
+primary: `sslmode=verify-full`, with `root.crt` in its TLS directory as `sslrootcert`. The certificate of the primary
+has the address it advertises (`--pg-advertise-address`, else `--pg-listen-address`), so use an address that a
+certificate can have: a host name without an underscore, or an IP address. Until a keeper has its certificate (with
+`--pg-start-without-tls`, or with `--pg-tls=false`), the default is `prefer`: TLS when the primary has it turned on,
+without verifying the certificate.
+
+Set `--pg-repl-ssl-mode` to choose another sslmode. With `verify-ca` or `verify-full`, a keeper with a certificate from
+Orion verifies with the root of Orion; with `--pg-tls=false`, put the CA in `~/.postgresql/root.crt` of the user that
+runs the keeper (`postgres`), or set `PGSSLROOTCERT` in its environment.
 
 ## Bring your own certificates
 

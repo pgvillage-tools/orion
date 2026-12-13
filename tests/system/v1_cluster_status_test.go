@@ -43,7 +43,7 @@ var _ = Describe("GET /v1/cluster/status", func() {
 		Ω(err).NotTo(HaveOccurred())
 		Ω(status.Keepers).To(HaveLen(helpers.DefaultKeepers))
 		Ω(status.Keepers[0].UID < status.Keepers[1].UID).To(BeTrue())
-		Ω(status.Keepers).To(HaveEach(HaveField("ListenAddress", MatchRegexp(`^keeper_\d:\d+$`))))
+		Ω(status.Keepers).To(HaveEach(HaveField("ListenAddress", MatchRegexp(`^keeper-\d:\d+$`))))
 	})
 })
 
@@ -63,17 +63,17 @@ var _ = Describe("GET /v1/cluster/status when the cluster is unhealthy", Ordered
 			for _, k := range status.Keepers {
 				g.Ω(k.Healthy).To(BeTrue(), "keeper %s", k.UID)
 				// it is "(unknown)" until the db of the keeper reports it
-				g.Ω(k.ListenAddress).To(MatchRegexp(`^keeper_\d+:\d+$`), "keeper %s", k.UID)
+				g.Ω(k.ListenAddress).To(MatchRegexp(`^keeper-\d+:\d+$`), "keeper %s", k.UID)
 				if k.UID != primary {
 					standby, listenAddress = k.UID, k.ListenAddress
 				}
 			}
 		}).WithTimeout(helpers.PrimaryTimeout).WithPolling(helpers.PollInterval).Should(Succeed())
 
-		// stop the standby; its listen address is keeper_<index>:<port>
+		// stop the standby; its listen address is keeper-<index>:<port>
 		alias, _, found := strings.Cut(listenAddress, ":")
 		Ω(found).To(BeTrue(), "listen address %q", listenAddress)
-		index, err := strconv.Atoi(strings.TrimPrefix(alias, "keeper_"))
+		index, err := strconv.Atoi(strings.TrimPrefix(alias, "keeper-"))
 		Ω(err).NotTo(HaveOccurred())
 		Ω(tc.Keepers[index].Stop(ctx, nil)).To(Succeed())
 

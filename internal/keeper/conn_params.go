@@ -21,6 +21,12 @@ import (
 	pg "github.com/pgvillage-tools/orion/internal/postgresql"
 )
 
+const (
+	sslModePrefer     = "prefer"
+	sslModeVerifyCA   = "verify-ca"
+	sslModeVerifyFull = "verify-full"
+)
+
 // socketDir is the directory of the unix socket of PostgreSQL (--pg-socket-dir)
 func (p *PostgresKeeper) socketDir() string {
 	if p.pgSocketDir == "" {
@@ -29,16 +35,36 @@ func (p *PostgresKeeper) socketDir() string {
 	return p.pgSocketDir
 }
 
+// withReplSSL returns cp with the sslmode of the connections to the primary (--pg-repl-ssl-mode). Without one, a
+// keeper that has its certificate from Orion verifies the primary (verify-full) with the root of Orion, else prefer.
+// With verify-ca or verify-full, such a keeper verifies with the root of Orion too, instead of the default of libpq.
+func (p *PostgresKeeper) withReplSSL(cp pg.ConnParams) pg.ConnParams {
+	_, managed := p.certificateRequests()
+	ownRoot := managed && p.hasCertificate()
+	mode := p.pgReplSslMode
+	if mode == "" {
+		mode = sslModePrefer
+		if ownRoot {
+			mode = sslModeVerifyFull
+		}
+	}
+	cp = cp.WithSSLMode(mode)
+	if ownRoot && (mode == sslModeVerifyCA || mode == sslModeVerifyFull) {
+		cp = cp.WithSSLRootCert(p.tlsFile(tlsRootFile))
+	}
+	return cp
+}
+
 func (p *PostgresKeeper) getSUConnParams(db, followedDB *cluster.DB) pg.ConnParams {
 	cp := pg.ConnParams{}.
 		WithUser(p.pgSUUsername).
 		WithHost(followedDB.Status.ListenAddress).
 		WithSPort(followedDB.Status.Port).
 		WithAppName(common.OrionName(db.UID)).
-		WithDbName(defaultDatabase).
-		// Only pg_rewind uses the superuser over a remote connection (the replication user might not be enough): it
-		// uses the sslmode of replication (--pg-repl-ssl-mode), like the connection of a standby to its primary.
-		WithSSLMode(p.pgReplSslMode)
+		WithDbName(defaultDatabase)
+	// Only pg_rewind uses the superuser over a remote connection (the replication user might not be enough): it
+	// uses the sslmode of replication (--pg-repl-ssl-mode), like the connection of a standby to its primary.
+	cp = p.withReplSSL(cp)
 
 	if usesPassword(p.pgSUAuthMethod) {
 		cp = cp.WithPassword(p.pgSUPassword)
@@ -51,8 +77,8 @@ func (p *PostgresKeeper) getReplConnParams(db, followedDB *cluster.DB) pg.ConnPa
 		WithUser(p.pgReplUsername).
 		WithHost(followedDB.Status.ListenAddress).
 		WithSPort(followedDB.Status.Port).
-		WithAppName(common.OrionName(db.UID)).
-		WithSSLMode(p.pgReplSslMode)
+		WithAppName(common.OrionName(db.UID))
+	cp = p.withReplSSL(cp)
 	if usesPassword(p.pgReplAuthMethod) {
 		cp = cp.WithPassword(p.pgReplPassword)
 	}

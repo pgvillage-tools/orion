@@ -102,6 +102,8 @@ const (
 	ConnParamKeyAppName ConnParamKey = "application_name"
 	// ConnParamKeySSLMode defines the key for the ssl mode
 	ConnParamKeySSLMode ConnParamKey = "sslmode"
+	// ConnParamKeySSLRootCert defines the key for the file with the root certificate(s) to verify the server with
+	ConnParamKeySSLRootCert ConnParamKey = "sslrootcert"
 )
 
 var (

@@ -22,7 +22,7 @@ var _ = Describe("a standby cluster", Ordered, func() {
 	Context("replicating from it", Ordered, func() {
 		standby := helpers.WithOwnClusterSetup(1, func(ctx context.Context, c *helpers.Cluster) *apiv1.Spec {
 			// the keepers of the standby cluster reach the primary of the source cluster on its network, by address:
-			// keeper_0 is the alias of their own keeper too
+			// keeper-0 is the alias of their own keeper too
 			c.KeeperNetworks = []string{source.Network.Name}
 			primary := source.KeeperIP(ctx, 0)
 			spec := helpers.DefaultSpec()

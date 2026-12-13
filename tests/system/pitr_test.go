@@ -78,7 +78,7 @@ var _ = Describe("point in time recovery", Ordered, func() {
 		// without WAL (-X none): a restore needs the archive. pg_basebackup waits until the WAL of the backup is
 		// archived.
 		code, out := tc.KeeperExec(ctx, 0,
-			[]string{"pg_basebackup", "-h", "keeper_0", "-U", "repluser", "-D", pitrArchive + "/base", "-X", "none",
+			[]string{"pg_basebackup", "-h", "keeper-0", "-U", "repluser", "-D", pitrArchive + "/base", "-X", "none",
 				"-c", "fast"},
 			tcexec.WithEnv([]string{"PGPASSWORD=test123"}))
 		Ω(code).To(Equal(0), out)

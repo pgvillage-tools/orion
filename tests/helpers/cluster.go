@@ -149,7 +149,7 @@ func (tc *Cluster) StartMembers(ctx context.Context, numKeepers int) {
 	Ω(err).NotTo(HaveOccurred())
 
 	for i := range numKeepers {
-		alias := fmt.Sprintf("keeper_%d", i)
+		alias := fmt.Sprintf("keeper-%d", i)
 		settings := map[string]string{
 			"pg-repl-password":  pgPassword,
 			"pg-su-password":    pgPassword,
@@ -546,10 +546,10 @@ func (tc *Cluster) WaitForConverged(numKeepers int) string {
 	return primary
 }
 
-// keeperAddressRe matches the listen address of a keeper of a test cluster: its network alias keeper_<index>
-var keeperAddressRe = regexp.MustCompile(`^keeper_(\d+):\d+$`)
+// keeperAddressRe matches the listen address of a keeper of a test cluster: its network alias keeper-<index>
+var keeperAddressRe = regexp.MustCompile(`^keeper-(\d+):\d+$`)
 
-// KeeperIndex returns the index in tc.Keepers of the keeper with uid, from its listen address (keeper_<index>:port).
+// KeeperIndex returns the index in tc.Keepers of the keeper with uid, from its listen address (keeper-<index>:port).
 // Call it while the keeper is healthy: once the sentinel fails a keeper over, its listen address is gone.
 func (tc *Cluster) KeeperIndex(uid string) int {
 	keeper, httpCode, err := tc.APIClient.GetKeeper(uid)

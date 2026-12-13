@@ -37,7 +37,7 @@ var _ = Describe("DELETE /v1/cluster/keepers/{uid}", Ordered, func() {
 			status, _, err := tc.APIClient.GetStatus()
 			g.Ω(err).NotTo(HaveOccurred())
 			g.Ω(status.Keepers).To(HaveLen(numKeepers))
-			g.Ω(status.Keepers).To(HaveEach(HaveField("ListenAddress", MatchRegexp(`^keeper_\d+:\d+$`))))
+			g.Ω(status.Keepers).To(HaveEach(HaveField("ListenAddress", MatchRegexp(`^keeper-\d+:\d+$`))))
 			standbys = nil
 			for _, k := range status.Keepers {
 				if k.UID != primary {
@@ -58,10 +58,10 @@ var _ = Describe("DELETE /v1/cluster/keepers/{uid}", Ordered, func() {
 	})
 	It("removes a stopped keeper, and its db, from the cluster data", func(ctx context.Context) {
 		stopped := standbys[0]
-		// its listen address is keeper_<index>:<port>
+		// its listen address is keeper-<index>:<port>
 		alias, _, found := strings.Cut(stopped.ListenAddress, ":")
 		Ω(found).To(BeTrue(), "listen address %q", stopped.ListenAddress)
-		index, err := strconv.Atoi(strings.TrimPrefix(alias, "keeper_"))
+		index, err := strconv.Atoi(strings.TrimPrefix(alias, "keeper-"))
 		Ω(err).NotTo(HaveOccurred())
 		Ω(tc.Keepers[index].Stop(ctx, nil)).To(Succeed())
 

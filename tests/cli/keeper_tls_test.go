@@ -105,6 +105,25 @@ var _ = Describe("the certificates of PostgreSQL", Ordered, func() {
 			Ω(ssl).To(Equal("on"))
 			started = append(started, startTime(ctx, i))
 		}
+		// the standby replicates over TLS, and verified the certificate of the primary with the root of the cluster
+		Eventually(func(g Gomega) {
+			var sslReplicas int
+			var conninfos []string
+			for i := range tc.Keepers {
+				n, err := helpers.PgQueryInt(ctx, verified(ctx, i),
+					"select count(*) from pg_stat_replication join pg_stat_ssl using (pid) where ssl")
+				g.Ω(err).NotTo(HaveOccurred())
+				sslReplicas += n
+				conninfo, err := helpers.PgQueryString(ctx, verified(ctx, i),
+					"select coalesce((select conninfo from pg_stat_wal_receiver), '')")
+				g.Ω(err).NotTo(HaveOccurred())
+				if conninfo != "" {
+					conninfos = append(conninfos, conninfo)
+				}
+			}
+			g.Ω(sslReplicas).To(Equal(1))
+			g.Ω(conninfos).To(HaveExactElements(ContainSubstring("sslmode=verify-full")))
+		}).WithContext(ctx).WithTimeout(helpers.PrimaryTimeout).WithPolling(helpers.PollInterval).Should(Succeed())
 		Eventually(func() error {
 			return helpers.PgPing(ctx, tc.ProxyConn(ctx).SetParam("sslmode", "verify-full").
 				SetParam("sslrootcert", tc.PKIRootFile()))
