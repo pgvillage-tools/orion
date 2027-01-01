@@ -40,7 +40,15 @@ const (
 // signed by the root, when the PKI doesn't have it yet (it was made before #326). created is true then.
 func LoadOrCreatePostgresIntermediate(cliDir string, passphrase []byte, expiry time.Duration) (
 	pair oriontls.Pair, created bool, err error) {
-	pair, err = LoadIntermediate(cliDir, PostgresIntermediate, passphrase)
+	return loadOrCreateIntermediate(cliDir, PostgresIntermediate, passphrase, expiry)
+}
+
+// loadOrCreateIntermediate loads the intermediate name from the CA directory in cliDir, and creates it, signed by the
+// root, when the PKI doesn't have it yet: the intermediates that came after pki init and bootstrap are made when they
+// are first needed. created is true then.
+func loadOrCreateIntermediate(cliDir, name string, passphrase []byte, expiry time.Duration) (
+	pair oriontls.Pair, created bool, err error) {
+	pair, err = LoadIntermediate(cliDir, name, passphrase)
 	if err == nil || !errors.Is(err, fs.ErrNotExist) {
 		return pair, false, err
 	}
@@ -48,14 +56,13 @@ func LoadOrCreatePostgresIntermediate(cliDir string, passphrase []byte, expiry t
 	if err != nil {
 		return oriontls.Pair{}, false, err
 	}
-	dir := intermediateDir(cliDir, PostgresIntermediate)
+	dir := intermediateDir(cliDir, name)
 	intermediate := oriontls.Intermediate{Cert: oriontls.Pair{
 		Cert:       oriontls.Cert{Expiry: expiry, Path: filepath.Join(dir, caName+crtExt)},
 		PrivateKey: oriontls.PrivateKey{Path: filepath.Join(dir, caName+keyExt), Passphrase: passphrase},
 	}}
-	if err = intermediate.InitializeIntermediate(PostgresIntermediate, root); err != nil {
-		return oriontls.Pair{}, false, fmt.Errorf("failed to create the intermediate %s: %w", PostgresIntermediate,
-			err)
+	if err = intermediate.InitializeIntermediate(name, root); err != nil {
+		return oriontls.Pair{}, false, fmt.Errorf("failed to create the intermediate %s: %w", name, err)
 	}
 	return intermediate.Cert, true, nil
 }
