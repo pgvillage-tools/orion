@@ -100,6 +100,9 @@ orion-keeper --cluster-name orion1 --store-backend etcdv3 \
 - `--store-ca-file` verifies the server certificates of etcd. Without it, the components use the CAs of the system.
 - `--store-cert-file` and `--store-key` identify the component to etcd. Set both: with only one of them, no client
   certificate is sent.
+- The components load the client certificate again when its files change: a renewed certificate is used from the next
+  connection to etcd on, without a restart. Replace both files (the certificate and the key); while they don't match,
+  the component keeps the certificate it has. `--store-ca-file` is only read at the start.
 - To only let in clients with a client certificate, run etcd with `--client-cert-auth` and `--trusted-ca-file`
   (the CA that signed the client certificates), next to `--cert-file` and `--key-file`. See
   [etcd transport security](https://etcd.io/docs/latest/op-guide/security/).
