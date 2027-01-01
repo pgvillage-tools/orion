@@ -53,8 +53,9 @@ var cmdPKIList = &cobra.Command{
 	RunE:  runPKIList,
 	Args:  cobra.NoArgs,
 	Short: "List the certificates of the cli and the api, and when they expire",
-	Long: `List the certificates in --pki-dir (the client certificate of the cli, the root and the
-intermediates), and the certificates the api sends (its server certificate and chain).
+	Long: `List the certificates in --pki-dir (the client certificate of the cli, the certificates it
+issued with pki issue, the root and the intermediates), and the certificates the api sends (its
+server certificate and chain).
 
 For the api, the cli only does a TLS handshake: it doesn't need a valid client certificate or the
 passphrase, so it also lists an api certificate that expired. It checks the certificates of the api
@@ -133,17 +134,23 @@ func newListedCert(source, file string, c *x509.Certificate, now time.Time) list
 	}
 }
 
-// cliCertFiles returns the files with certificates in the cli directory, relative to it: the client certificate
-// first, then the intermediates and the root
-func cliCertFiles() []string {
+// cliCertFiles returns the files with certificates in the cli directory dir, relative to it: the client certificate
+// first, then the certificates the cli issued, the intermediates and the root
+func cliCertFiles(dir string) ([]string, error) {
 	caDir := pki.CLICADir
-	return []string{
-		pki.CLICertFile,
+	issued, err := pki.IssuedFiles(dir)
+	if err != nil {
+		return nil, err
+	}
+	files := append([]string{pki.CLICertFile}, issued...)
+	return append(files,
 		filepath.Join(caDir, pki.APIClientIntermediate, "ca.crt"),
 		filepath.Join(caDir, pki.ServerIntermediate, "ca.crt"),
+		filepath.Join(caDir, pki.PostgresIntermediate, "ca.crt"),
+		filepath.Join(caDir, pki.EtcdClientIntermediate, "ca.crt"),
 		filepath.Join(caDir, "root.crt"),
 		pki.CLICAFile,
-	}
+	), nil
 }
 
 // listLocal returns the certificates in the cli directory dir, each once (a certificate in more than one file is
@@ -154,7 +161,11 @@ func listLocal(dir string, now time.Time) ([]listedCert, *x509.CertPool, error) 
 		roots  *x509.CertPool
 		seen   = map[[sha256.Size]byte]bool{}
 	)
-	for _, file := range cliCertFiles() {
+	files, err := cliCertFiles(dir)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, file := range files {
 		pool, certs, err := pki.LoadCertPool(filepath.Join(dir, file))
 		if errors.Is(err, fs.ErrNotExist) {
 			continue

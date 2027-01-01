@@ -69,6 +69,9 @@ Root CA
 - A third intermediate, `postgres`, signs the server certificates of PostgreSQL. `orion-cli pki sign` creates it
   (signed by the root, in `ca/postgres`) the first time it signs: see
   [PostgreSQL TLS](../operations/postgres-tls.md).
+- A fourth intermediate, `etcd-clients`, signs the client certificates for etcd. `orion-cli pki issue` creates it (in
+  `ca/etcd-clients`) the first time it issues an etcd certificate: see
+  [The store](../deploy/store.md#certificates-from-the-orion-ca).
 
 ### Options
 

@@ -104,8 +104,40 @@ orion-keeper --cluster-name orion1 --store-backend etcdv3 \
   (the CA that signed the client certificates), next to `--cert-file` and `--key-file`. See
   [etcd transport security](https://etcd.io/docs/latest/op-guide/security/).
 
-Orion doesn't create the certificates for etcd yet: bring your own. The e2e tests run all components against an etcd
-that only accepts client certificates.
+The e2e tests run all components against an etcd that only accepts client certificates.
+
+#### Certificates from the Orion CA
+
+The components need their etcd client certificate before they can reach the store, so the cli issues the etcd
+certificates as files, with the CA keys (it asks for their passphrase). Copy them to the hosts that need them.
+
+```bash
+# the server certificate of each etcd member: for its name, --san, localhost, 127.0.0.1 and ::1
+orion-cli pki issue etcd-server etcd1 --san etcd1.example.com --san 10.0.0.11 --out etcd1
+# a client certificate for each component: its name is the common name
+orion-cli pki issue etcd-client orion-keeper --out keeper
+```
+
+| Command | File | etcd or component flag |
+|---------|------|------------------------|
+| `etcd-server` | `server.crt` (with the server intermediate) | `--cert-file`, `--peer-cert-file` |
+| | `server.key` | `--key-file`, `--peer-key-file` |
+| | `client-ca.crt` (the `etcd-clients` intermediate) | `--trusted-ca-file`, with `--client-cert-auth` |
+| | `ca.crt` (the root) | `--peer-trusted-ca-file`, with `--peer-client-cert-auth` |
+| `etcd-client` | `tls.crt` (with the `etcd-clients` intermediate) | `--store-cert-file` |
+| | `tls.key` | `--store-key` |
+| | `ca.crt` (the root) | `--store-ca-file` |
+
+- The names in `--advertise-client-urls` (and `--initial-advertise-peer-urls`) of a member must be on its certificate.
+- The client certificates are signed by their own intermediate, `etcd-clients`, and etcd only trusts that one for its
+  clients: a client certificate of the api or of PostgreSQL can't log in to etcd.
+- The server certificate of a member also works for the connections between the members. With the root as
+  `--peer-trusted-ca-file`, also add `--peer-cert-allowed-cn orion-etcd`, so only the members are accepted as peers.
+- The cli keeps a copy of every certificate it issued in `issued/` in its `--pki-dir`: `orion-cli pki list` shows them
+  and when they expire. To renew one, issue it again with `--force` and copy the new files.
+- The certificates are valid for a year (`--leaf-validity`).
+
+Bring-your-own certificates work too: any CA will do, as long as the files are in the places above.
 
 ## Several clusters in one store
 

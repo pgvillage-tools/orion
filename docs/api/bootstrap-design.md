@@ -48,12 +48,12 @@ Root CA (5y)
 ├── Server intermediate (3y)
 │   ├── api server certificate (1y)          CN=orion-api
 │   ├── PostgreSQL server certificates       (later)
-│   ├── etcd server certificates             (later)
+│   ├── etcd server certificates             CN=orion-etcd (orion-cli pki issue)
 │   └── RustFS server certificates           (later)
 ├── api client intermediate (3y)
 │   └── cli client certificate (1y)          CN=orion-cli
 ├── PostgreSQL client intermediate           (later)
-├── etcd client intermediate                 (later)
+├── etcd client intermediate                 etcd-clients (orion-cli pki issue)
 └── RustFS client intermediate               (later)
 ```
 

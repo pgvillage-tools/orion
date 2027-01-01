@@ -4,8 +4,9 @@ List the certificates of the cli and the api, and when they expire
 
 ### Synopsis
 
-List the certificates in --pki-dir (the client certificate of the cli, the root and the
-intermediates), and the certificates the api sends (its server certificate and chain).
+List the certificates in --pki-dir (the client certificate of the cli, the certificates it
+issued with pki issue, the root and the intermediates), and the certificates the api sends (its
+server certificate and chain).
 
 For the api, the cli only does a TLS handshake: it doesn't need a valid client certificate or the
 passphrase, so it also lists an api certificate that expired. It checks the certificates of the api
