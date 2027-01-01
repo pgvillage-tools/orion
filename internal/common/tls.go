@@ -21,6 +21,8 @@ import (
 	"encoding/pem"
 	"fmt"
 	"os"
+	"sync"
+	"time"
 )
 
 // NewTLSConfig returns a freshly initialized TLSConfig resource
@@ -57,14 +59,84 @@ func NewTLSConfig(certFile, keyFile, caFile string, insecureSkipVerify bool) (*t
 	// Populate keypair
 	// both must be defined
 	if certFile != "" && keyFile != "" {
-		cert, err := tls.LoadX509KeyPair(certFile, keyFile)
+		reloader, err := newKeyPairReloader(certFile, keyFile)
 		if err != nil {
 			return nil, err
 		}
-		tlsConfig.Certificates = []tls.Certificate{cert}
+		tlsConfig.Certificates = []tls.Certificate{*reloader.cert}
+		// a renewed client certificate is used from the next connection on, without a restart
+		tlsConfig.GetClientCertificate = reloader.clientCertificate
 	}
 
 	tlsConfig.InsecureSkipVerify = insecureSkipVerify
 
 	return &tlsConfig, nil
+}
+
+// fileVersion is what tells that a file changed: its modification time and size
+type fileVersion struct {
+	modTime time.Time
+	size    int64
+}
+
+func versionOf(path string) (fileVersion, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return fileVersion{}, err
+	}
+	return fileVersion{modTime: info.ModTime(), size: info.Size()}, nil
+}
+
+// keyPairReloader holds a key pair, and loads it again from its files when they changed
+type keyPairReloader struct {
+	certFile, keyFile string
+
+	mu       sync.Mutex
+	cert     *tls.Certificate
+	versions [2]fileVersion
+}
+
+func newKeyPairReloader(certFile, keyFile string) (*keyPairReloader, error) {
+	r := &keyPairReloader{certFile: certFile, keyFile: keyFile}
+	if err := r.load(); err != nil {
+		return nil, err
+	}
+	return r, nil
+}
+
+// load loads the key pair; the caller holds the mutex (or is the constructor)
+func (r *keyPairReloader) load() error {
+	versions, err := r.currentVersions()
+	if err != nil {
+		return err
+	}
+	cert, err := tls.LoadX509KeyPair(r.certFile, r.keyFile)
+	if err != nil {
+		return err
+	}
+	r.cert, r.versions = &cert, versions
+	return nil
+}
+
+func (r *keyPairReloader) currentVersions() ([2]fileVersion, error) {
+	var versions [2]fileVersion
+	for i, path := range []string{r.certFile, r.keyFile} {
+		v, err := versionOf(path)
+		if err != nil {
+			return versions, err
+		}
+		versions[i] = v
+	}
+	return versions, nil
+}
+
+// clientCertificate returns the key pair, loaded again when its files changed. When they can't be loaded (e.g. the
+// certificate was written, the key not yet), it returns the key pair it has, and tries again on the next connection.
+func (r *keyPairReloader) clientCertificate(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if versions, err := r.currentVersions(); err == nil && versions != r.versions {
+		_ = r.load()
+	}
+	return r.cert, nil
 }
